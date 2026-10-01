@@ -3,7 +3,7 @@ import {
   gearNeed, returnDateOptions, returnSlotsLeft, availableToTake,
   playerReturnDates, coverageForMorning, setStatuses,
   fridayGearPriorityNames, isFridayKey, myCommitments, takeBlockedByPriority,
-  takersFor, bringersFor, pickFreeSet, isGearOpen,
+  takersFor, bringersFor, pickFreeSet, isGearOpen, dropBlockingCommitments,
 } from './gear.js';
 
 // Helper to build a live commitment.
@@ -250,5 +250,30 @@ describe('gear auto-retires after its return game (no manual "returned")', () =>
   });
   it('no cutoff = counts all live commitments (backward compatible)', () => {
     expect(myCommitments(commits, 'dev', 'x', 'u_1').length).toBe(2);
+  });
+});
+
+describe('dropBlockingCommitments — gear only blocks dropping its own game', () => {
+  afterEach(() => vi.useRealTimers());
+  const at = (iso) => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };
+  const bibsDueFri = c({ type: 'bibs', takeDate: '2026-09-30', returnDate: '2026-10-02' });
+  const takingThu  = c({ type: 'goal', takeDate: '2026-10-01', returnDate: '2026-10-02' });
+
+  it('bringing gear Fri does not block dropping Thu, but blocks Fri', () => {
+    at('2026-09-30T20:00:00Z'); // Wed 4 PM EDT
+    expect(dropBlockingCommitments([bibsDueFri], '2026-10-01')).toEqual([]);
+    expect(dropBlockingCommitments([bibsDueFri], '2026-10-02')).toEqual([bibsDueFri]);
+  });
+
+  it('a taker can drop until 9 PM ET the night before, then is locked in', () => {
+    at('2026-10-01T00:59:00Z'); // Wed 8:59 PM EDT
+    expect(dropBlockingCommitments([takingThu], '2026-10-01')).toEqual([]);
+    at('2026-10-01T01:00:00Z'); // Wed 9:00 PM EDT
+    expect(dropBlockingCommitments([takingThu], '2026-10-01')).toEqual([takingThu]);
+  });
+
+  it('held (already-out) gear never blocks on its take date', () => {
+    at('2026-10-01T02:00:00Z');
+    expect(dropBlockingCommitments([{ ...takingThu, held: true }], '2026-10-01')).toEqual([]);
   });
 });

@@ -11,6 +11,7 @@ import {
 export const GEAR_OPEN_HOUR_ET       = 11; // 11 AM ET — gear volunteering opens
 export const GEAR_ADMIN_OPEN_HOUR_ET = 10; // admins may volunteer an hour earlier
 export const GEAR_ALERT_HOUR_ET = 18; // 6 PM ET the night before — risk flag
+export const GEAR_TAKER_DROP_CUTOFF_HOUR_ET = 21; // 9 PM ET the night before — takers locked in
 
 // The physical sets the club owns: 3 goals + 1 balls/cones + 5 rotating bib sets.
 // Per-game need is set in GEAR_DEFS (goals 2, balls 1, bibs 1) — so 2 of the 3
@@ -290,6 +291,21 @@ export function myCommitments(commitments, deviceId, name, uid, activeAsOf = nul
       ((uid && c.takerUid === uid) ||
         c.takerDeviceId === deviceId ||
         (c.takerName || '').toLowerCase() === n)
+  );
+}
+
+// Which of my commitments stop me dropping out of game `gameDate`:
+//   • bringing gear back to that game (returnDate) — always, it'd strand the set;
+//   • taking gear home from that game (takeDate) — only from 9 PM ET the night
+//     before; until then a taker can drop freely and the slot just reopens.
+// Gear due at a DIFFERENT game never blocks this one.
+export function dropBlockingCommitments(mine, gameDate) {
+  const et = getEasternNow();
+  const nightBefore = addDaysToKey(gameDate, -1);
+  const takerLocked = et.dateKey > nightBefore ||
+    (et.dateKey === nightBefore && et.hour >= GEAR_TAKER_DROP_CUTOFF_HOUR_ET);
+  return (mine || []).filter(
+    (c) => c.returnDate === gameDate || (takerLocked && !c.held && c.takeDate === gameDate)
   );
 }
 

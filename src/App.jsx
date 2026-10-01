@@ -13,7 +13,7 @@ import GearManager from './components/GearManager';
 import PushSetup   from './components/PushSetup';
 import { registerServiceWorker } from './utils/push';
 import { accountRef } from './utils/identity';
-import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, gearTakeDate, gearLabel } from './utils/gear';
+import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, dropBlockingCommitments, gearTakeDate, gearLabel } from './utils/gear';
 import {
   getSessionDate, getDeviceId, normalizeName, newUid,
   isSamePerson, rosterDocId, getEasternNow, isGameDay, formatDateShort,
@@ -454,14 +454,23 @@ export default function App() {
 
   const handleSignOut = useCallback(async () => {
     if (!playerName) return;
-    // You can't drop while you're holding gear — that would strand the set (this
-    // is exactly how goals went missing). Bring it back on game day (it clears
-    // itself) or tell an admin, who reassigns it in the gear panel.
+    // You can't drop from a game you're committed to bring gear to (that would
+    // strand the set — exactly how goals went missing), or one you're taking gear
+    // home from once it's past 9 PM ET the night before. Gear due at a DIFFERENT
+    // game doesn't block this one. To get out, an admin reassigns it in the gear panel.
     const myGear = myCommitments(gearLedger, deviceId, playerName, uid, gearTakeDate());
-    if (myGear.length) {
+    const blocking = dropBlockingCommitments(myGear, today);
+    if (blocking.length) {
+      const bringing = blocking.filter((c) => c.returnDate === today);
+      const taking = blocking.filter((c) => c.returnDate !== today);
+      const labels = (list) => list.map((g) => gearLabel(g.type)).join(' & ');
+      const what = [
+        bringing.length && `bringing ${labels(bringing)} to this game`,
+        taking.length && `taking ${labels(taking)} home after this game`,
+      ].filter(Boolean).join(' and ');
       window.alert(
-        `You're holding ${myGear.map((g) => gearLabel(g.type)).join(' & ')} — you can't drop while you have gear.\n\n` +
-        'Bring it back on game day, or ask an admin to reassign it to whoever takes it.'
+        `You're ${what} — you can't drop from it while you have that gear.\n\n` +
+        'Ask an admin to reassign it to someone else first.'
       );
       return;
     }
