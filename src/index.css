@@ -343,6 +343,12 @@ body {
 
 .match-count { margin-left: auto; background: rgba(255,255,255,.25); border-radius: 20px; padding: 1px 8px; font-size: .8rem; }
 .match-note  { margin-left: auto; font-size: .78rem; opacity: .9; font-weight: 400; }
+.copy-names-btn {
+  background: rgba(255,255,255,.18); color: inherit; border: 1px solid rgba(255,255,255,.45);
+  border-radius: 6px; padding: 2px 8px; font-size: .75rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap; font-family: inherit;
+}
+.copy-names-btn:active { background: rgba(255,255,255,.35); }
 
 .player-row {
   display: flex;

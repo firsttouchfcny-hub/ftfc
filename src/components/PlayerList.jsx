@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   buildFlatList, getMatch2State,
   MATCH1_MAX, MATCH2_MAX, MATCH2_MIN_CONFIRM,
@@ -5,6 +6,7 @@ import {
 import { gearIcon } from '../utils/gear';
 
 export default function PlayerList({ players: playersProp, deviceId, playerName, isOpen, loaded = true, amAdmin = false, gearPriorityNames, gearRoles }) {
+  const [copied, setCopied] = useState(null); // which match was just copied
   const players = playersProp || [];
   const gearPri = gearPriorityNames || new Set();
   const roles = gearRoles || {};
@@ -29,6 +31,39 @@ export default function PlayerList({ players: playersProp, deviceId, playerName,
       </div>
     );
   }
+
+  // Copy a match's names as plain text, one per line — ready to paste into
+  // WhatsApp for the team draft (no positions, badges or emojis from the UI).
+  const copyNames = async (key, list) => {
+    const text = list.map((p) => p.name).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Fallback for in-app browsers without the async clipboard API.
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch { /* noop */ }
+      document.body.removeChild(ta);
+    }
+    setCopied(key);
+    setTimeout(() => setCopied((k) => (k === key ? null : k)), 2000);
+  };
+
+  const copyBtn = (key, list) => list.length > 0 && (
+    <button
+      type="button"
+      className="copy-names-btn"
+      onClick={() => copyNames(key, list)}
+      title="Copy names, one per line"
+    >
+      {copied === key ? '✓ Copied' : '📋 Copy'}
+    </button>
+  );
 
   const renderRow = (player, position) => {
     const isOwn =
@@ -74,6 +109,7 @@ export default function PlayerList({ players: playersProp, deviceId, playerName,
         <div className="match-label match1">
           ⚽ Match 1
           <span className="match-count">{Math.min(total, MATCH1_MAX)} / 18</span>
+          {copyBtn('m1', match1)}
         </div>
         {match1.map((p, i) => renderRow(p, i + 1))}
       </div>
@@ -90,6 +126,7 @@ export default function PlayerList({ players: playersProp, deviceId, playerName,
                 : match2.length > 0
                   ? <span className="match-note">on hold · need {spotsNeeded} more · decides 9 PM</span>
                   : <span className="match-note">need {MATCH2_MIN_CONFIRM - MATCH1_MAX} players to unlock</span>}
+            {match2State !== 'off' && copyBtn('m2', match2)}
           </div>
           {match2.map((p, i) => renderRow(p, MATCH1_MAX + i + 1))}
           {match2.length === 0 && (
