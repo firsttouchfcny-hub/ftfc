@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { getEasternNow } from '../utils/helpers';
-import { kickoffState, nearKickoff, gifFor } from '../utils/kickoff';
+import { kickoffState, nearKickoff, gifFor, kickoffDateKey } from '../utils/kickoff';
 
 // The old WhatsApp ritual, brought back: at 2:59:45 PM ET on roll-call days a
 // soccer GIF appears just above the In button with a 15-second countdown, flips
@@ -36,8 +35,7 @@ export default function KickoffGif() {
     return () => { clearTimeout(id); document.removeEventListener('visibilitychange', onWake); };
   }, []);
 
-  const dateKey = getEasternNow().dateKey;
-  const gif = gifFor(dateKey);
+  const gif = gifFor(kickoffDateKey());
 
   if (!state || dismissed) {
     // Warm the cache a minute or two early so the GIF appears instantly.

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { kickoffState } from './kickoff.js';
+import { kickoffState, gifFor } from './kickoff.js';
 
 // December = EST (UTC-5). 2026-12-13 is a Sunday (roll call for Monday's game).
 const at = (iso) => vi.setSystemTime(new Date(iso));
@@ -23,5 +23,15 @@ describe('kickoffState — 2:59:45 PM ET GIF window', () => {
     vi.useFakeTimers();
     at('2026-12-11T19:59:50Z'); expect(kickoffState()).toBe(null); // Fri
     at('2026-12-12T20:30:00Z'); expect(kickoffState()).toBe(null); // Sat
+  });
+});
+
+describe('gifFor', () => {
+  it('first kickoff (Sun Dec 13) is Neymar dancing', () => {
+    expect(gifFor('2026-12-13')).toContain('26FfdA5CncNXxQ6vm');
+  });
+  it('other days rotate and are stable', () => {
+    expect(gifFor('2026-12-14')).toBe(gifFor('2026-12-14'));
+    expect(gifFor('2026-12-14')).toMatch(/^https:\/\/media\.giphy\.com\//);
   });
 });
