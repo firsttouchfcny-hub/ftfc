@@ -22,7 +22,7 @@ export function getEasternNow() {
   const fmt = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',
     year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false,
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
   });
   const p = {};
   for (const part of fmt.formatToParts(new Date())) {
@@ -33,6 +33,7 @@ export function getEasternNow() {
   return {
     hour,
     minute: parseInt(p.minute, 10),
+    second: parseInt(p.second, 10),
     dateKey: `${p.year}-${p.month}-${p.day}`,
   };
 }

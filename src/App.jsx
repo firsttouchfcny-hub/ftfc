@@ -11,6 +11,7 @@ import Rules       from './components/Rules';
 import PhoneVerify from './components/PhoneVerify';
 import GearManager from './components/GearManager';
 import PushSetup   from './components/PushSetup';
+import KickoffGif  from './components/KickoffGif';
 import { registerServiceWorker } from './utils/push';
 import { accountRef } from './utils/identity';
 import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, dropBlockingCommitments, gearTakeDate, gearLabel } from './utils/gear';
@@ -667,6 +668,9 @@ export default function App() {
               adminName={displayName}
               namesByUid={namesByUid}
             />
+
+            {/* 2:59:45 PM ET soccer GIF countdown (the old WhatsApp ritual) */}
+            <KickoffGif />
 
             {/* Signup buttons */}
             {playerName && (
