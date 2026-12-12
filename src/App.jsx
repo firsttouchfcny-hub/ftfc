@@ -12,6 +12,7 @@ import PhoneVerify from './components/PhoneVerify';
 import GearManager from './components/GearManager';
 import PushSetup   from './components/PushSetup';
 import KickoffGif  from './components/KickoffGif';
+import { getStoredInvite, clearStoredInvite, redeemInvite } from './utils/invites';
 import { registerServiceWorker } from './utils/push';
 import { accountRef } from './utils/identity';
 import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, dropBlockingCommitments, gearTakeDate, gearLabel } from './utils/gear';
@@ -530,7 +531,8 @@ export default function App() {
     }
   }, [myEntry, today]);
 
-  const handleNameSave = async (name, verifiedPhone = null) => {
+  // `join` (onboarding via invite only): { uid, invitedBy, inviteCode } for the new account.
+  const handleNameSave = async (name, verifiedPhone = null, join = null) => {
     const previousName = playerName;
     const isRename = previousName && previousName !== name;
 
@@ -564,8 +566,9 @@ export default function App() {
       }
       await setDoc(accountRef(myUid), patch, { merge: true });
     } else {
-      myUid = newUid();
+      myUid = join?.uid || newUid();
       await setDoc(accountRef(myUid), {
+        ...(join ? { invitedBy: join.invitedBy, inviteCode: join.inviteCode } : {}),
         uid: myUid,
         name,
         phone: verifiedPhone ?? null,
@@ -581,6 +584,29 @@ export default function App() {
     }
   };
 
+
+  // A brand-new person finishing onboarding: use up their invite (atomically —
+  // a link only ever admits one person), then create their account. Someone
+  // whose device already has an account (uid) is an existing member: no invite.
+  const handleOnboardJoin = async (name) => {
+    if (uid) { await handleNameSave(name, onboardPhone); return; }
+    const code = getStoredInvite();
+    const newId = newUid();
+    let inv;
+    try {
+      inv = await redeemInvite(code, { uid: newId, name, phone: onboardPhone });
+    } catch (err) {
+      console.error('[FTFC] invite redeem failed:', err);
+      window.alert(err.status === 'used'
+        ? 'Sorry — this invite link was just used by someone else. Ask an admin for a new one.'
+        : 'Your invite link is no longer valid. Ask an admin for a new one.');
+      clearStoredInvite();
+      setOnboardPhone(null);
+      return;
+    }
+    clearStoredInvite();
+    await handleNameSave(name, onboardPhone, { uid: newId, invitedBy: inv.createdBy, inviteCode: code });
+  };
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -898,6 +924,7 @@ export default function App() {
       {showNameEntry && !onboardPhone && (
         <PhoneVerify
           onboarding
+          requireInvite={!uid}
           onVerified={(result) => {
             if (result?.adoptedName) {
               if (result.uid) { localStorage.setItem('ftfc_uid', result.uid); setUid(result.uid); }
@@ -911,7 +938,7 @@ export default function App() {
         />
       )}
       {showNameEntry && onboardPhone && (
-        <NameEntry onSave={(name) => handleNameSave(name, onboardPhone)} />
+        <NameEntry onSave={handleOnboardJoin} />
       )}
       {showEditName && (
         <NameEntry

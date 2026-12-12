@@ -8,8 +8,17 @@ import { setDoc } from 'firebase/firestore';
 import { auth } from '../firebase/config';
 import { accountRef, findAccountByPhone } from '../utils/identity';
 import { toE164, formatE164 } from '../utils/helpers';
+import { getStoredInvite, fetchInvite, inviteStatus } from '../utils/invites';
 
 const RECAPTCHA_ID = 'ftfc-recaptcha-container';
+
+// Why an unknown number can't join, by invite status.
+const INVITE_BLOCK = {
+  missing: "We don't recognize this number. FTFC is invite-only — ask an admin for an invite link. Already a member with a new number? Message an admin.",
+  used: 'This invite link has already been used. Ask an admin for a new one.',
+  expired: 'This invite link has expired. Ask an admin for a new one.',
+  canceled: 'This invite link was canceled. Ask an admin for a new one.',
+};
 
 // Country picker for the phone field. US/Canada first (most players); "Other"
 // means type the full number starting with + and the country code.
@@ -29,7 +38,7 @@ const COUNTRIES = [
   { code: '',    label: '🌍 Other (type +code)', placeholder: '+81 90 1234 5678' },
 ];
 
-export default function PhoneVerify({ uid, onClose, onVerified, onboarding = false, updating = false }) {
+export default function PhoneVerify({ uid, onClose, onVerified, onboarding = false, updating = false, requireInvite = false }) {
   const [step, setStep] = useState('phone');
   const [phone, setPhone] = useState('');
   const [dialCode, setDialCode] = useState('1');
@@ -37,8 +46,16 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [invite, setInvite] = useState(null);       // this device's invite, if any
   const confirmRef = useRef(null);
   const recaptchaRef = useRef(null);
+
+  // Onboarding with a stored invite code: load it so we can greet them.
+  useEffect(() => {
+    if (!requireInvite) return;
+    const code = getStoredInvite();
+    if (code) fetchInvite(code).then(setInvite).catch(() => {});
+  }, [requireInvite]);
 
   useEffect(() => () => {
     if (recaptchaRef.current) {
@@ -69,6 +86,19 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
 
     setBusy(true);
     try {
+      // Invite-only: a number we don't know needs a valid invite. Checked BEFORE
+      // texting, so uninvited numbers never cost an SMS.
+      if (requireInvite) {
+        const owner = await findAccountByPhone(e164);
+        if (!owner) {
+          const inv = await fetchInvite(getStoredInvite());
+          const status = inviteStatus(inv);
+          if (status !== 'valid') {
+            setError(INVITE_BLOCK[status] || INVITE_BLOCK.missing);
+            return;
+          }
+        }
+      }
       if (!recaptchaRef.current) {
         recaptchaRef.current = new RecaptchaVerifier(auth, RECAPTCHA_ID, {
           size: 'invisible',
@@ -169,7 +199,11 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
             ? `We texted a 6-digit code to ${formatE164(sentTo)}. Enter it below.`
             : updating
               ? "Got a new number? Enter it and we'll text a code to confirm it. Your name, history and gear stay the same."
-              : "New this season: verify your number once so we know every player is real. It takes a few seconds — and you'll only ever do it this one time."}
+              : requireInvite
+                ? (inviteStatus(invite) === 'valid'
+                  ? `You're invited to FTFC${invite.forName ? `, ${invite.forName}` : ''}! Verify your number to join.`
+                  : 'Members: verify your number to sign in. New here? FTFC is invite-only — you need an invite link from an admin.')
+                : "New this season: verify your number once so we know every player is real. It takes a few seconds — and you'll only ever do it this one time."}
         </p>
 
         {step === 'phone' ? (

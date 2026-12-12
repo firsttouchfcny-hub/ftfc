@@ -10,6 +10,7 @@ import {
   getRollCallPhase, isRollCallOpen, toE164,
 } from '../utils/helpers';
 import { accountRef, findAccountByName, ensureAccount, ensureAccountByPhone } from '../utils/identity';
+import InviteManager from './InviteManager';
 
 export default function AdminPanel({ session, players, today, adminName }) {
   const [bulkAddInput, setBulkAddInput]   = useState('');
@@ -384,6 +385,9 @@ export default function AdminPanel({ session, players, today, adminName }) {
           </button>
         </div>
       </div>
+
+      {/* Invite-only: single-use links for new members */}
+      <InviteManager adminName={adminName} />
 
       {/* Bulk Add */}
       <div className="admin-block">

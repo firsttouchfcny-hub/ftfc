@@ -59,6 +59,12 @@ service cloud.firestore {
         || request.resource.data.keys().size() <= 5;
     }
 
+    // Invite links (single-use, admin-created). Code is the doc id.
+    match /invites/{code} {
+      allow read: if true;
+      allow write: if smallDoc() && request.resource.data.keys().size() <= 20;
+    }
+
     // Strikes log.
     match /strikes/{id} {
       allow read: if true;
