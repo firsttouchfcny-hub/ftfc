@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   isGameDay, addDaysToKey, nextGameDay, addGameDays,
   getSessionDate, getRollCallPhase,
-  isSamePerson, rosterDocId, toE164US, toE164, formatE164, buildFlatList,
+  isSamePerson, rosterDocId, rollCallOpenDayLabel, toE164US, toE164, formatE164, buildFlatList,
 } from './helpers.js';
 
 // Reference weekdays: 2026-07-25 Sat, -26 Sun, -27 Mon, -28 Tue, -31 Fri, 08-03 Mon.
@@ -237,5 +237,19 @@ describe('buildFlatList — roster ordering + gear roles + +1 expansion', () => 
     ];
     // Jeremy keeps his spot; his guest lands after everyone who signed up before 999
     expect(names(buildFlatList(players))).toEqual(['Jeremy', 'Bob', 'Cara', 'Jeremy +1']);
+  });
+});
+
+describe('rollCallOpenDayLabel — names the day roll call opens', () => {
+  afterEach(() => vi.useRealTimers());
+  const at = (iso) => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };
+  // December = EST (UTC-5). 2026-12-11 Fri, -12 Sat, -13 Sun, -14 Mon.
+  it('weekend before a Monday game says Sunday / tomorrow / today', () => {
+    at('2026-12-11T18:00:00Z'); expect(rollCallOpenDayLabel()).toBe('Sunday');   // Fri 1 PM
+    at('2026-12-12T19:00:00Z'); expect(rollCallOpenDayLabel()).toBe('tomorrow'); // Sat 2 PM
+    at('2026-12-13T13:00:00Z'); expect(rollCallOpenDayLabel()).toBe('today');    // Sun 8 AM
+  });
+  it('a weekday afternoon is today (opens at 3 PM for tomorrow\'s game)', () => {
+    at('2026-12-14T17:00:00Z'); expect(rollCallOpenDayLabel()).toBe('today');    // Mon noon
   });
 });

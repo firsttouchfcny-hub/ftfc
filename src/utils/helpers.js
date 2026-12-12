@@ -103,6 +103,17 @@ export function getRollCallPhase() {
   return 'closed';
 }
 
+// When roll call next opens, as words relative to today (ET): 'today',
+// 'tomorrow', or a weekday name ('Sunday'). Roll call opens the day before the
+// game we're showing — so on a Saturday it's "Sunday" (for Monday's game).
+export function rollCallOpenDayLabel() {
+  const today = getEasternNow().dateKey;
+  const openDay = addDaysToKey(getSessionDate(), -1);
+  if (openDay === today) return 'today';
+  if (openDay === addDaysToKey(today, 1)) return 'tomorrow';
+  return new Date(openDay + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+}
+
 // Effective open state. An admin override ('open' | 'closed') only applies
 // within the phase it was set in (session.overridePhase), so it can never block
 // a later scheduled transition — e.g. a morning "Close" can't stop the 3 PM

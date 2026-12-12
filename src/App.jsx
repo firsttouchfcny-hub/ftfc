@@ -17,7 +17,7 @@ import { registerServiceWorker } from './utils/push';
 import { accountRef } from './utils/identity';
 import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, dropBlockingCommitments, gearTakeDate, gearLabel } from './utils/gear';
 import {
-  getSessionDate, getDeviceId, normalizeName, newUid,
+  getSessionDate, getDeviceId, normalizeName, newUid, rollCallOpenDayLabel,
   isSamePerson, rosterDocId, getEasternNow, isGameDay, formatDateShort,
   isSuspended, formatDate, formatTimeET,
   getRollCallPhase, isRollCallOpen, canAdminSignUp,
@@ -752,11 +752,18 @@ export default function App() {
                 )}
                 {!iCanSignUp && !isOnList && (
                   <p className="action-hint">
-                    {phase === 'admins-only'
-                      ? 'Opens to everyone at 3:00 PM'
-                      : phase === 'closed'
-                        ? 'Sign-up opens at 10:00 AM'
-                        : 'Roll call is closed'}
+                    {(() => {
+                      // Name the day: "Roll call opens Sunday at 3:00 PM". Admins
+                      // can sign up from 10 AM that day; everyone else from 3 PM.
+                      const day = rollCallOpenDayLabel();
+                      if (phase === 'admins-only') return 'Roll call opens to everyone today at 3:00 PM';
+                      if (phase === 'closed') {
+                        return amAdmin
+                          ? `Admin sign-up opens ${day} at 10:00 AM · everyone at 3:00 PM`
+                          : `Roll call opens ${day} at 3:00 PM`;
+                      }
+                      return 'Roll call is closed';
+                    })()}
                   </p>
                 )}
               </div>
