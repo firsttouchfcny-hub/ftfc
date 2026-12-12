@@ -681,3 +681,6 @@ body {
 .invite-link { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; word-break: break-all; margin-bottom: 8px; }
 .invite-fresh a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .invite-meta { font-weight: 400; font-size: .75rem; color: var(--text-muted); }
+
+.strike-date-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-muted); margin: 8px 0; }
+.strike-date-row input { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border, #333); background: transparent; color: inherit; font: inherit; }

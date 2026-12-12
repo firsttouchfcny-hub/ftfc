@@ -3,6 +3,7 @@ import {
   isGameDay, addDaysToKey, nextGameDay, addGameDays,
   getSessionDate, getRollCallPhase,
   isSamePerson, rosterDocId, rollCallOpenDayLabel, toE164US, toE164, formatE164, buildFlatList,
+  calculateSuspensionEnd, offenseDateToMs, renumberStrikes,
 } from './helpers.js';
 
 // Reference weekdays: 2026-07-25 Sat, -26 Sun, -27 Mon, -28 Tue, -31 Fri, 08-03 Mon.
@@ -251,5 +252,44 @@ describe('rollCallOpenDayLabel — names the day roll call opens', () => {
   });
   it('a weekday afternoon is today (opens at 3 PM for tomorrow\'s game)', () => {
     at('2026-12-14T17:00:00Z'); expect(rollCallOpenDayLabel()).toBe('today');    // Mon noon
+  });
+});
+
+describe('backdated strikes', () => {
+  afterEach(() => vi.useRealTimers());
+  const DAY = 86400000;
+  const t = (iso) => new Date(iso).getTime();
+
+  it('bans run from the offense date, not the day it was entered', () => {
+    expect(calculateSuspensionEnd(1, t('2026-12-01T17:00:00Z'))).toBe(t('2026-12-01T17:00:00Z') + 7 * DAY);
+    expect(calculateSuspensionEnd(5, t('2026-03-01T17:00:00Z'))).toBe(new Date(2026, 11, 31, 23, 59, 59).getTime());
+  });
+
+  it('today keeps the exact time; a past day is midday ET', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-12T20:00:00Z'));
+    const now = Date.now();
+    expect(offenseDateToMs('2026-12-12', now)).toBe(now);
+    expect(offenseDateToMs('', now)).toBe(now);
+    expect(offenseDateToMs('2026-12-03', now)).toBe(t('2026-12-03T17:00:00Z'));
+  });
+
+  it('numbers by offense date, so a backdated strike slots in before later ones', () => {
+    const now = t('2026-12-12T20:00:00Z');
+    const { updates, suspendedUntil } = renumberStrikes([
+      { id: 'b', offenseAt: t('2026-12-10T17:00:00Z'), issuedAt: t('2026-12-10T17:00:00Z') },
+      { id: 'a', offenseAt: t('2026-11-01T17:00:00Z'), issuedAt: t('2026-12-12T19:00:00Z') }, // backdated
+    ], now);
+    expect(updates.map((u) => [u.id, u.strikeNumber])).toEqual([['a', 1], ['b', 2]]);
+    // #1 (Nov 1, 1 week) is already served; #2 (Dec 10, 2 weeks) is the live ban.
+    expect(updates[0].suspendedUntil).toBeLessThan(now);
+    expect(suspendedUntil).toBe(t('2026-12-10T17:00:00Z') + 14 * DAY);
+  });
+
+  it('an already-served strike still counts but leaves no active ban', () => {
+    const now = t('2026-12-12T20:00:00Z');
+    const r = renumberStrikes([{ id: 'x', issuedAt: t('2026-10-01T17:00:00Z') }], now); // legacy: no offenseAt
+    expect(r.updates[0].strikeNumber).toBe(1);
+    expect(r.suspendedUntil).toBeNull();
+    expect(renumberStrikes([], now).suspendedUntil).toBeNull();
   });
 });

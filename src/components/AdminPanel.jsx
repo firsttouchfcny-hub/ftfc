@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import { db } from '../firebase/config';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, writeBatch,
-  collection, addDoc, query, where, getDocs,
+  collection, query, where, getDocs,
 } from 'firebase/firestore';
 import {
-  normalizeName, parseNames, calculateSuspensionEnd,
-  formatDateShort, getCurrentYear, buildFlatList,
+  normalizeName, parseNames, renumberStrikes, strikeOffenseAt, offenseDateToMs,
+  formatDateShort, getCurrentYear, buildFlatList, getEasternNow,
   getRollCallPhase, isRollCallOpen, toE164,
 } from '../utils/helpers';
 import { accountRef, findAccountByName, ensureAccount, ensureAccountByPhone } from '../utils/identity';
@@ -15,6 +15,7 @@ import InviteManager from './InviteManager';
 export default function AdminPanel({ session, players, today, adminName }) {
   const [bulkAddInput, setBulkAddInput]   = useState('');
   const [strikeInput, setStrikeInput]     = useState('');
+  const [strikeDate, setStrikeDate]       = useState(''); // '' = today
   const [strikeLog, setStrikeLog]         = useState([]);
   const [showStrikeLog, setShowStrikeLog] = useState(false);
   const [toast, setToast]                 = useState('');
@@ -59,9 +60,11 @@ export default function AdminPanel({ session, players, today, adminName }) {
     const year = getCurrentYear();
     const q = query(collection(db, 'strikes'), where('year', '==', year));
     const snap = await getDocs(q);
+    const now = Date.now();
     const list = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => b.issuedAt - a.issuedAt);
+      .map((x) => ({ ...x, banActive: (x.suspendedUntil || 0) > now }))
+      .sort((a, b) => strikeOffenseAt(b) - strikeOffenseAt(a));
     setStrikeLog(list);
   };
 
@@ -287,29 +290,59 @@ export default function AdminPanel({ session, players, today, adminName }) {
       .map(([id, s]) => ({ id, ...s }));
   };
 
+  // Renumber a person's active strikes by offense date (`excludeId` = a strike
+  // being undone, marked undone in the same batch), give each its ban from
+  // its own offense date, and set the account's live suspension (if any).
+  // `add` is a new strike to record in the SAME atomic batch, so a dropped
+  // connection can never leave a strike saved but unnumbered.
+  const syncStrikes = async (acct, year, { excludeId = null, add = null } = {}) => {
+    const strikes = await activeStrikesFor(acct, year, excludeId);
+    const batch = writeBatch(db);
+    if (excludeId) batch.update(doc(db, 'strikes', excludeId), { undone: true });
+    let newRef = null;
+    if (add) {
+      newRef = doc(collection(db, 'strikes'));
+      strikes.push({ id: newRef.id, ...add });
+    }
+    const { updates, suspendedUntil } = renumberStrikes(strikes);
+    const byId = new Map(strikes.map((x) => [x.id, x]));
+    for (const u of updates) {
+      const cur = byId.get(u.id);
+      if (newRef && u.id === newRef.id) {
+        batch.set(newRef, { ...add, strikeNumber: u.strikeNumber, suspendedUntil: u.suspendedUntil });
+      } else if (cur.strikeNumber !== u.strikeNumber || cur.suspendedUntil !== u.suspendedUntil) {
+        batch.update(doc(db, 'strikes', u.id), { strikeNumber: u.strikeNumber, suspendedUntil: u.suspendedUntil });
+      }
+    }
+    batch.set(accountRef(acct.uid),
+      suspendedUntil ? { suspendedUntil, suspensionType: 'strike' } : { suspendedUntil: null, suspensionType: null },
+      { merge: true });
+    await batch.commit();
+  };
+
   const handleIssueStrikes = async () => {
     const entries = parseNames(strikeInput);
     if (!entries.length) return;
     try {
-      const year = getCurrentYear();
+      const offenseAt = offenseDateToMs(strikeDate);
+      const year = new Date(offenseAt).getFullYear();
       for (const entry of entries) {
         // Resolve to the ONE canonical account by phone (preferred) or name, so a
         // strike always attaches to the right person — "Miguel C", "Miguel
         // Cevallos", or his number all land on the same account and never split.
         const e164 = toE164(entry);
         const acct = e164 ? await ensureAccountByPhone(e164) : await ensureAccount(entry);
-        const newCount = (await activeStrikesFor(acct, year)).length + 1;
-        const suspendedUntil = calculateSuspensionEnd(newCount);
-        // The suspension lives on the person's ACCOUNT (what the app reads).
-        await setDoc(accountRef(acct.uid), { suspendedUntil, suspensionType: 'strike' }, { merge: true });
-        // Key the strike by the stable uid; keep the canonical name for the log.
-        await addDoc(collection(db, 'strikes'), {
-          playerName: acct.name, playerId: acct.uid, playerUid: acct.uid, issuedAt: Date.now(), year,
-          strikeNumber: newCount, undone: false, issuedBy: adminName || 'admin', suspendedUntil,
-        });
+        // Record the strike on its offense date (may be in the past — it still
+        // counts even if the ban is already served), then renumber all of the
+        // person's strikes chronologically and recompute every ban.
+        await syncStrikes(acct, year, { add: {
+          playerName: acct.name, playerId: acct.uid, playerUid: acct.uid,
+          issuedAt: Date.now(), offenseAt, year, undone: false, issuedBy: adminName || 'admin',
+        } });
       }
       setStrikeInput('');
-      flash(`Strike(s) issued to ${entries.length} player(s)`);
+      setStrikeDate('');
+      flash(`Strike(s) issued to ${entries.length} player(s)${strikeDate ? ` for ${formatDateShort(offenseAt)}` : ''}`);
       if (showStrikeLog) loadStrikeLog();
     } catch (err) {
       fireError('Issue strikes', err);
@@ -318,21 +351,13 @@ export default function AdminPanel({ session, players, today, adminName }) {
 
   const handleUndoStrike = async (strike) => {
     try {
-      await updateDoc(doc(db, 'strikes', strike.id), { undone: true });
-      const year = getCurrentYear();
       // Resolve the struck person's account: prefer the uid the strike carries
       // (new strikes) and fall back to the name (legacy strikes).
       const acct = strike.playerUid
         ? { uid: strike.playerUid, name: strike.playerName }
         : await findAccountByName(strike.playerName);
-      if (acct) {
-        // Recount across both keys, excluding the one we just undid.
-        const remaining = (await activeStrikesFor(acct, year, strike.id)).length;
-        await setDoc(accountRef(acct.uid), remaining === 0
-          ? { suspendedUntil: null, suspensionType: null }
-          : { suspendedUntil: calculateSuspensionEnd(remaining), suspensionType: 'strike' },
-          { merge: true });
-      }
+      if (acct) await syncStrikes(acct, strike.year ?? getCurrentYear(), { excludeId: strike.id });
+      else await updateDoc(doc(db, 'strikes', strike.id), { undone: true });
       loadStrikeLog();
       flash('Strike undone');
     } catch (err) {
@@ -513,6 +538,23 @@ export default function AdminPanel({ session, players, today, adminName }) {
           onChange={(e) => setStrikeInput(e.target.value)}
           rows={3}
         />
+        <label className="strike-date-row">
+          Offense date
+          <input
+            type="date"
+            className="admin-input"
+            value={strikeDate || getEasternNow().dateKey}
+            min={`${getCurrentYear()}-01-01`}
+            max={getEasternNow().dateKey}
+            onChange={(e) => setStrikeDate(e.target.value === getEasternNow().dateKey ? '' : e.target.value)}
+          />
+        </label>
+        {strikeDate && (
+          <p className="admin-hint">
+            Backdated: the ban runs from this date, and strikes are numbered in date order.
+            If it's already served, it's recorded but no ban applies.
+          </p>
+        )}
         <button className="btn btn-warning" onClick={handleIssueStrikes}>
           ⚡ Issue Strikes
         </button>
@@ -537,10 +579,14 @@ export default function AdminPanel({ session, players, today, adminName }) {
                   <div className="strike-meta">
                     <strong>{s.playerName}</strong>
                     <span className="strike-num">Strike #{s.strikeNumber}</span>
-                    <span className="strike-date">{formatDateShort(s.issuedAt)}</span>
+                    <span className="strike-date">
+                      {formatDateShort(strikeOffenseAt(s))}
+                      {s.offenseAt && formatDateShort(s.offenseAt) !== formatDateShort(s.issuedAt) &&
+                        ` · logged ${formatDateShort(s.issuedAt)}`}
+                    </span>
                     {!s.undone && s.suspendedUntil && (
                       <span className="strike-ban">
-                        Banned until {formatDateShort(s.suspendedUntil)}
+                        {s.banActive ? 'Banned until' : 'Served · ended'} {formatDateShort(s.suspendedUntil)}
                       </span>
                     )}
                     {s.undone && <span className="badge badge-undone">Undone</span>}

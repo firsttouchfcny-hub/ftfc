@@ -250,16 +250,47 @@ export function addDays(date, days) {
   return d;
 }
 
-export function calculateSuspensionEnd(strikeCount) {
-  const now = new Date();
+// Ban length for the Nth strike of the year, counted FROM `fromMs` (the
+// offense date — which may be in the past for a backdated strike).
+export function calculateSuspensionEnd(strikeCount, fromMs = Date.now()) {
+  const from = new Date(fromMs);
   switch (strikeCount) {
-    case 1: return addDays(now, 7).getTime();
-    case 2: return addDays(now, 14).getTime();
-    case 3: return addDays(now, 28).getTime();
-    case 4: return addDays(now, 56).getTime();
+    case 1: return addDays(from, 7).getTime();
+    case 2: return addDays(from, 14).getTime();
+    case 3: return addDays(from, 28).getTime();
+    case 4: return addDays(from, 56).getTime();
     default:
-      return new Date(now.getFullYear(), 11, 31, 23, 59, 59).getTime();
+      return new Date(from.getFullYear(), 11, 31, 23, 59, 59).getTime();
   }
+}
+
+// When a strike's offense happened (legacy strikes only have issuedAt).
+export const strikeOffenseAt = (s) => s.offenseAt ?? s.issuedAt;
+
+// Offense date picked by an admin ('YYYY-MM-DD', Eastern) → timestamp. Today
+// keeps the exact current time (same as before backdating existed); a past day
+// is pinned to midday ET so the ban math lands on the intended calendar day.
+export function offenseDateToMs(dateKey, nowMs = Date.now()) {
+  if (!dateKey || dateKey >= getEasternNow().dateKey) return nowMs;
+  return new Date(`${dateKey}T17:00:00Z`).getTime();
+}
+
+// Re-number a person's active strikes in offense-date order (ties: order
+// entered) and give each its ban from its own offense date. Returns the
+// per-strike values plus what the account's suspension should be now.
+export function renumberStrikes(strikes, nowMs = Date.now()) {
+  const ordered = [...strikes].sort((a, b) =>
+    (strikeOffenseAt(a) - strikeOffenseAt(b)) || ((a.issuedAt || 0) - (b.issuedAt || 0)));
+  const updates = ordered.map((s, i) => ({
+    id: s.id,
+    strikeNumber: i + 1,
+    suspendedUntil: calculateSuspensionEnd(i + 1, strikeOffenseAt(s)),
+  }));
+  const latestEnd = Math.max(0, ...updates.map((u) => u.suspendedUntil));
+  return {
+    updates,
+    suspendedUntil: latestEnd > nowMs ? latestEnd : null,
+  };
 }
 
 export function isSuspended(suspendedUntil) {
