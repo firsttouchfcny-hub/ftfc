@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   isGameDay, addDaysToKey, nextGameDay, addGameDays,
   getSessionDate, getRollCallPhase,
-  isSamePerson, rosterDocId, toE164US, buildFlatList,
+  isSamePerson, rosterDocId, toE164US, toE164, formatE164, buildFlatList,
 } from './helpers.js';
 
 // Reference weekdays: 2026-07-25 Sat, -26 Sun, -27 Mon, -28 Tue, -31 Fri, 08-03 Mon.
@@ -109,6 +109,33 @@ describe('toE164US — canonical phone parsing', () => {
     expect(toE164US('')).toBe(null);
     expect(toE164US(null)).toBe(null);
     expect(toE164US('29178266710')).toBe(null); // 11 digits not starting with 1
+  });
+});
+
+describe('toE164 — international phone parsing', () => {
+  it('takes +country input as-is (any country)', () => {
+    expect(toE164('+44 7911 123456')).toBe('+447911123456');
+    expect(toE164('0044 7911 123456')).toBe('+447911123456');
+    expect(toE164('+1 (646) 455-8601')).toBe('+16464558601');
+    expect(toE164('+1 646 455 860')).toBe(null); // NANP must be 11 digits
+  });
+  it('US default keeps the old behavior', () => {
+    expect(toE164('6464558601')).toBe('+16464558601');
+    expect(toE164('07911 123456')).toBe(null); // UK local without picking UK
+  });
+  it('uses the picked country code and drops a trunk 0', () => {
+    expect(toE164('07911 123456', '44')).toBe('+447911123456');
+    expect(toE164('7911 123456', '44')).toBe('+447911123456');
+    expect(toE164('44 7911 123456', '44')).toBe('+447911123456');
+    expect(toE164('11 98765 4321', '55')).toBe('+5511987654321');
+  });
+  it('"Other" country requires a +code', () => {
+    expect(toE164('7911123456', '')).toBe(null);
+    expect(toE164('+33 6 12 34 56 78', '')).toBe('+33612345678');
+  });
+  it('formatE164 pretty-prints US numbers', () => {
+    expect(formatE164('+16464558601')).toBe('+1 (646) 455-8601');
+    expect(formatE164('+447911123456')).toBe('+447911123456');
   });
 });
 

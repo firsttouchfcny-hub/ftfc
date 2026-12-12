@@ -7,7 +7,7 @@ import {
 import {
   normalizeName, parseNames, calculateSuspensionEnd,
   formatDateShort, getCurrentYear, buildFlatList,
-  getRollCallPhase, isRollCallOpen, toE164US,
+  getRollCallPhase, isRollCallOpen, toE164,
 } from '../utils/helpers';
 import { accountRef, findAccountByName, ensureAccount, ensureAccountByPhone } from '../utils/identity';
 
@@ -295,7 +295,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
         // Resolve to the ONE canonical account by phone (preferred) or name, so a
         // strike always attaches to the right person — "Miguel C", "Miguel
         // Cevallos", or his number all land on the same account and never split.
-        const e164 = toE164US(entry);
+        const e164 = toE164(entry);
         const acct = e164 ? await ensureAccountByPhone(e164) : await ensureAccount(entry);
         const newCount = (await activeStrikesFor(acct, year)).length + 1;
         const suspendedUntil = calculateSuspensionEnd(newCount);

@@ -7,20 +7,33 @@ import {
 import { setDoc } from 'firebase/firestore';
 import { auth } from '../firebase/config';
 import { accountRef, findAccountByPhone } from '../utils/identity';
+import { toE164, formatE164 } from '../utils/helpers';
 
 const RECAPTCHA_ID = 'ftfc-recaptcha-container';
 
-// Accepts 10-digit US or 11-digit with leading 1. Returns E.164 or null.
-function toE164US(raw) {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length === 10) return `+1${digits}`;
-  if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
-  return null;
-}
+// Country picker for the phone field. US/Canada first (most players); "Other"
+// means type the full number starting with + and the country code.
+const COUNTRIES = [
+  { code: '1',   label: '🇺🇸 US / Canada +1', placeholder: '646 555 1234' },
+  { code: '44',  label: '🇬🇧 UK +44',         placeholder: '07911 123456' },
+  { code: '353', label: '🇮🇪 Ireland +353',   placeholder: '085 123 4567' },
+  { code: '55',  label: '🇧🇷 Brazil +55',     placeholder: '11 98765 4321' },
+  { code: '52',  label: '🇲🇽 Mexico +52',     placeholder: '55 1234 5678' },
+  { code: '54',  label: '🇦🇷 Argentina +54',  placeholder: '9 11 1234 5678' },
+  { code: '57',  label: '🇨🇴 Colombia +57',   placeholder: '301 234 5678' },
+  { code: '33',  label: '🇫🇷 France +33',     placeholder: '06 12 34 56 78' },
+  { code: '49',  label: '🇩🇪 Germany +49',    placeholder: '0151 23456789' },
+  { code: '34',  label: '🇪🇸 Spain +34',      placeholder: '612 34 56 78' },
+  { code: '39',  label: '🇮🇹 Italy +39',      placeholder: '312 345 6789' },
+  { code: '351', label: '🇵🇹 Portugal +351',  placeholder: '912 345 678' },
+  { code: '',    label: '🌍 Other (type +code)', placeholder: '+81 90 1234 5678' },
+];
 
 export default function PhoneVerify({ uid, onClose, onVerified, onboarding = false, updating = false }) {
   const [step, setStep] = useState('phone');
   const [phone, setPhone] = useState('');
+  const [dialCode, setDialCode] = useState('1');
+  const [sentTo, setSentTo] = useState(''); // the E.164 number the code went to
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,9 +57,13 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
   const handleSendCode = async (e) => {
     e.preventDefault();
     setError('');
-    const e164 = toE164US(phone);
+    const e164 = toE164(phone, dialCode);
     if (!e164) {
-      setError('Enter a 10-digit US phone number.');
+      setError(dialCode === '1'
+        ? 'Enter your 10-digit US number, e.g. 646 555 1234. Not a US number? Pick your country above.'
+        : dialCode === ''
+          ? 'Type your full number starting with + and the country code, e.g. +81 90 1234 5678.'
+          : "That number doesn't look right. Check it and try again.");
       return;
     }
 
@@ -58,16 +75,19 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
         });
       }
       confirmRef.current = await signInWithPhoneNumber(auth, e164, recaptchaRef.current);
+      setSentTo(e164);
       setStep('code');
     } catch (err) {
       console.error('[FTFC] signInWithPhoneNumber failed:', err);
       const msg = err.code === 'auth/invalid-phone-number'
-        ? 'That phone number is invalid.'
+        ? `${formatE164(e164)} isn't a valid number. Check it, or pick a different country.`
         : err.code === 'auth/too-many-requests'
-          ? 'Too many attempts. Try again later.'
+          ? "Too many tries for now — texting is paused for a bit to stop spam. Wait about an hour before trying again (each extra tap restarts the wait). Still stuck? Message an admin."
           : err.code === 'auth/operation-not-allowed'
-            ? 'Phone sign-in is not enabled in Firebase. Enable it in the console.'
-            : `Could not send the code. Try again. [${err.code}]`;
+            ? "We can't text numbers in that country yet. Message an admin and they'll sort it out."
+            : err.code === 'auth/quota-exceeded'
+              ? "We've hit today's texting limit. Try again tomorrow, or message an admin."
+              : `Could not send the code. Try again. [${err.code}]`;
       setError(msg);
       resetRecaptcha();
     } finally {
@@ -91,7 +111,7 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
     setBusy(true);
     try {
       await confirmRef.current.confirm(code);
-      const e164 = toE164US(phone);
+      const e164 = sentTo;
 
       // Who (if anyone) already owns this verified number?
       const owner = await findAccountByPhone(e164);
@@ -146,7 +166,7 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
         </h2>
         <p className="modal-subtitle">
           {step === 'code'
-            ? `We texted a 6-digit code to ${phone}. Enter it below.`
+            ? `We texted a 6-digit code to ${formatE164(sentTo)}. Enter it below.`
             : updating
               ? "Got a new number? Enter it and we'll text a code to confirm it. Your name, history and gear stay the same."
               : "New this season: verify your number once so we know every player is real. It takes a few seconds — and you'll only ever do it this one time."}
@@ -154,16 +174,35 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
 
         {step === 'phone' ? (
           <form onSubmit={handleSendCode}>
+            <select
+              className="form-input"
+              aria-label="Country"
+              value={dialCode}
+              onChange={(e) => { setDialCode(e.target.value); setError(''); }}
+              disabled={busy}
+              style={{ marginBottom: 8 }}
+            >
+              {COUNTRIES.map((c) => <option key={c.label} value={c.code}>{c.label}</option>)}
+            </select>
             <input
               className="form-input"
               type="tel"
-              inputMode="numeric"
-              placeholder="(555) 555-5555"
+              inputMode="tel"
+              autoComplete="tel"
+              aria-label="Phone number"
+              placeholder={(COUNTRIES.find((c) => c.code === dialCode) || COUNTRIES[0]).placeholder}
               value={phone}
               onChange={(e) => { setPhone(e.target.value); setError(''); }}
               autoFocus
               disabled={busy}
             />
+            <p className="modal-note" style={{ textAlign: 'left', margin: '4px 0 8px' }}>
+              {dialCode === '1'
+                ? 'Just your 10-digit number — no need to add +1.'
+                : dialCode === ''
+                  ? 'Start with + and your country code.'
+                  : 'Your number as you\'d dial it locally — we add the country code.'}
+            </p>
             {error && <p className="form-error">{error}</p>}
             <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
               {busy ? 'Sending…' : 'Send code'}
@@ -191,7 +230,7 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
             <button
               type="button"
               className="btn btn-ghost btn-full"
-              onClick={() => { setStep('phone'); setCode(''); setError(''); resetRecaptcha(); }}
+              onClick={() => { setStep('phone'); setCode(''); setError(''); setSentTo(''); resetRecaptcha(); }}
               style={{ marginTop: 8 }}
               disabled={busy}
             >

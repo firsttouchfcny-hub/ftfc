@@ -4,7 +4,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { ensureAccount, ensureAccountByPhone } from '../utils/identity';
-import { isSamePerson, rosterDocId, toE164US } from '../utils/helpers';
+import { isSamePerson, rosterDocId, toE164 } from '../utils/helpers';
 import {
   GEAR_TYPE_ORDER, GEAR_DEFS, gearIcon, gearLabel, gearNeed,
   isGearOpen, gearTakeDate, todayKey, gameDaysAfter,
@@ -230,7 +230,7 @@ export default function GearManager({ playerName, deviceId, uid, amAdmin, suspen
     if (!input || !input.trim()) return;
     // Phone resolves to the one canonical account; name is the fallback. Either
     // way the commitment carries their stable uid, so it links to their signup.
-    const e164 = toE164US(input.trim());
+    const e164 = toE164(input.trim());
     const acct = e164 ? await ensureAccountByPhone(e164) : await ensureAccount(input.trim());
     // Move the roster role off the OLD person (so they aren't left stranded on the
     // list) and onto the new one, then re-point the commitment.
@@ -254,8 +254,8 @@ export default function GearManager({ playerName, deviceId, uid, amAdmin, suspen
     // from ever forking into two identities again.
     const phone = (ident.phone || '').trim();
     const name  = (ident.name  || '').trim();
-    const e164  = phone ? toE164US(phone) : null;
-    if (phone && !e164) { window.alert('Enter a valid 10-digit US number, or leave phone blank and use a name.'); return; }
+    const e164  = phone ? toE164(phone) : null;
+    if (phone && !e164) { window.alert('Enter a valid 10-digit US number (or +country code for international), or leave phone blank and use a name.'); return; }
     if (!e164 && !name) return; // nothing to identify the person by
     const held = mode === 'held';
     const useTake = held ? todayKey() : (takeOn || takeDate); // held = out now; take = chosen day

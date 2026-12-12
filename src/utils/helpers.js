@@ -152,14 +152,48 @@ export function normalizeName(name) {
   return name.toLowerCase().trim().replace(/\s+/g, '-');
 }
 
-// Accepts a 10-digit US number, or 11 digits with a leading 1. Returns E.164
-// (+1XXXXXXXXXX) or null. The one place phone strings get normalized, so every
-// entry point (self-verify, admin gear-add) keys on the same canonical form.
-export function toE164US(raw) {
-  const digits = (raw || '').replace(/\D/g, '');
-  if (digits.length === 10) return `+1${digits}`;
-  if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
-  return null;
+// Normalizes a typed phone number to E.164 (+<country><number>) or null. The one
+// place phone strings get normalized, so every entry point (self-verify, admin
+// gear-add, strikes) keys on the same canonical form.
+//   • Anything starting with "+" or "00" is taken as already international.
+//   • Otherwise `dialCode` (default "1", US/Canada) is the country: for "1" it
+//     accepts 10 digits or 11 with a leading 1; for other countries it drops a
+//     leading trunk "0" (UK 07911…, BR 011…) and tolerates the code typed twice.
+export function toE164(raw, dialCode = '1') {
+  const str = String(raw || '').trim();
+  let digits = str.replace(/\D/g, '');
+  if (!digits) return null;
+
+  if (str.startsWith('+') || digits.startsWith('00')) {
+    if (!str.startsWith('+')) digits = digits.slice(2);
+    if (digits.startsWith('1')) return digits.length === 11 ? `+${digits}` : null; // NANP is exactly 11
+    return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : null;
+  }
+
+  const code = String(dialCode || '').replace(/\D/g, '');
+  if (!code) return null; // "Other" country: must type the +code
+
+  if (code === '1') {
+    if (digits.length === 10) return `+1${digits}`;
+    if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
+    return null;
+  }
+
+  // Already includes the country code (e.g. "44 7911 123456" with UK picked)?
+  if (digits.startsWith(code) && digits.length - code.length >= 9) digits = digits.slice(code.length);
+  digits = digits.replace(/^0+/, ''); // trunk prefix
+  const full = code + digits;
+  return digits.length >= 6 && full.length <= 15 ? `+${full}` : null;
+}
+
+// Back-compat name: US by default, but "+44 …" style input now works too.
+export const toE164US = (raw) => toE164(raw, '1');
+
+// Pretty-print an E.164 number for display: +1 (646) 455-8601, else +44 7911123456.
+export function formatE164(e164) {
+  if (!e164) return '';
+  const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(e164);
+  return m ? `+1 (${m[1]}) ${m[2]}-${m[3]}` : e164;
 }
 
 // A person's stable identity anchor. Generated ONCE and stored on their profile,
