@@ -1,5 +1,7 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/plus-jakarta-sans'
+import './styles/tokens.css'
 import './index.css'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 
