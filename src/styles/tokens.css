@@ -1,0 +1,52 @@
+/* The redesign's colors and type, shared by the whole app.
+   Source: Figma FTFC-Web, color styles (2803:2100) and typography v1.2.0 (2765:2555).
+   This file only defines them. src/index.css applies them. */
+
+:root {
+  /* Dark Gray */
+  --color-dark-gray:    #1F1F1F;
+  --color-dark-gray-90: rgba(31, 31, 31, .9);
+  --color-dark-gray-50: rgba(31, 31, 31, .5); /* too faint for small text */
+  --color-dark-gray-25: rgba(31, 31, 31, .25);
+
+  /* Neutrals */
+  --color-white:       #FFFFFF;
+  --color-cream:       #FBF9F0;
+  --color-light-olive: #E6E4D7;
+  --color-tan:         #D2CFBD;
+  --color-tan-20:      rgba(210, 207, 189, .2);
+  --color-tan-40:      rgba(210, 207, 189, .4);
+  --color-tan-60:      rgba(210, 207, 189, .6);
+
+  /* Accent */
+  --color-red: #D80505;
+
+  /* Expressive. Gold, orange and olive light are too pale for text on a light
+     background: use them as fills or borders, with dark text. */
+  --color-expressive-olive-dark:  #434D36;
+  --color-expressive-olive-light: #9F9C7C;
+  --color-expressive-gold:        #EAAF61;
+  --color-expressive-orange:      #E68756;
+  --color-expressive-navy:        #2F4768;
+  --color-expressive-steel:       #808285;
+
+  /* Loaded in src/main.jsx */
+  --font-family-base: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Type styles, named as in Figma. Each screen picks these up as it's restyled. */
+.type-heading-h1         { font: 500 36px/normal var(--font-family-base); }
+.type-heading-h2         { font: 700 28px/36px   var(--font-family-base); }
+.type-subheading-bold    { font: 700 22px/32px   var(--font-family-base); }
+.type-subheading-regular { font: 400 22px/32px   var(--font-family-base); }
+.type-body-regular       { font: 400 16px/normal var(--font-family-base); }
+.type-body-regular-tall  { font: 400 16px/24px   var(--font-family-base); }
+.type-body-semibold      { font: 600 16px/normal var(--font-family-base); }
+.type-body-bold          { font: 700 16px/normal var(--font-family-base); }
+.type-body-light         { font: 300 16px/normal var(--font-family-base); }
+.type-small-regular      { font: 400 14px/normal var(--font-family-base); }
+.type-small-semibold     { font: 600 14px/16px   var(--font-family-base); }
+.type-caption-medium     { font: 500 13px/14px   var(--font-family-base); }
+.type-caption-semibold   { font: 600 12px/normal var(--font-family-base); }
+.type-caption-bold       { font: 700 12px/normal var(--font-family-base); }
+.type-tag-bold           { font: 700 11px/normal var(--font-family-base); }
