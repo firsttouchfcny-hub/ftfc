@@ -1,0 +1,53 @@
+/* Crash screen (see ErrorBoundary.jsx). First screen in the redesign's look; the
+   color names match the redesign's tokens so they can move to a shared file later. */
+:root {
+  --color-dark-gray:   #1F1F1F;
+  --color-cream:       #FBF9F0;
+  --color-light-olive: #E6E4D7;
+}
+
+/* #root is capped at 520px, so color the whole page behind it too. */
+body:has(.crash-screen) { background: var(--color-light-olive); }
+
+.crash-screen {
+  min-height: 100svh;
+  padding: 140px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  background: var(--color-light-olive);
+  color: var(--color-dark-gray);
+  font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+  text-align: center;
+}
+
+.crash-text {
+  max-width: 342px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.crash-text h1 { font-size: 28px; font-weight: 700; line-height: 36px; }
+.crash-text p  { font-size: 16px; line-height: normal; }
+
+.crash-reload {
+  width: 133px;
+  min-height: 90px;
+  padding: 16px;
+  border: 2px solid transparent;
+  border-radius: 100px;
+  background: var(--color-dark-gray);
+  color: var(--color-cream);
+  font: 700 16px/normal 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+.crash-reload:hover  { box-shadow: 0 6px 6px rgba(20, 20, 20, .2); }
+.crash-reload:active { background: #121016; box-shadow: none; }
+.crash-reload:focus-visible {
+  outline: none;
+  background: #1D1A22;
+  border-color: #645AC8;
+  box-shadow: 0 0 0 3px rgba(100, 90, 200, .4);
+}
