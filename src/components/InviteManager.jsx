@@ -107,9 +107,11 @@ export default function InviteManager({ adminName }) {
           <div className="admin-player-list">
             {open.map((i) => (
               <div key={i.code} className="admin-player-row">
-                <span className="admin-player-name">
+                <span className="admin-player-name invite-name">
                   {i.forName || 'Unnamed'}
-                  <span className="invite-meta"> · by {i.createdBy} · expires {formatDateShort(i.expiresAt)}</span>
+                  <span className="invite-meta">
+                    by {i.createdBy} · <span style={{ whiteSpace: 'nowrap' }}>expires {formatDateShort(i.expiresAt)}</span>
+                  </span>
                 </span>
                 <div className="admin-controls">
                   <button className="btn btn-sm btn-ghost" onClick={() => copy(i.code)}>
@@ -131,10 +133,10 @@ export default function InviteManager({ adminName }) {
               const st = inviteStatus(i);
               return (
                 <div key={i.code} className="admin-player-row">
-                  <span className="admin-player-name">
+                  <span className="admin-player-name invite-name">
                     {st === 'used' ? `✅ ${i.usedByName || 'Joined'}` : st === 'expired' ? '⌛ Expired' : '🚫 Canceled'}
                     <span className="invite-meta">
-                      {i.forName ? ` · for ${i.forName}` : ''} · by {i.createdBy}
+                      {i.forName ? `for ${i.forName} · ` : ''}by {i.createdBy}
                       {st === 'used' ? ` · joined ${formatDateShort(i.usedAt)}` : ''}
                     </span>
                   </span>

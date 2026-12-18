@@ -555,7 +555,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
             If it's already served, it's recorded but no ban applies.
           </p>
         )}
-        <button className="btn btn-warning" onClick={handleIssueStrikes}>
+        <button className="btn btn-primary" onClick={handleIssueStrikes}>
           ⚡ Issue Strikes
         </button>
       </div>

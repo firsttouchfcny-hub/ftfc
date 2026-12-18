@@ -272,8 +272,8 @@ button, input, select, textarea { font-family: inherit; }
 /* ── Buttons (Figma 2673:7973) ─────────────────────────────────────────────
    Primary: Dark Gray fill. Secondary: Cream with a Tan border. Each has
    hover, pressed, keyboard-focus and disabled states.
-   Not in Figma yet: the small size, and the red and orange buttons, which keep
-   their colors in the same shape and states.
+   Not in Figma yet: the small size (36px, approved by Cristian), and the red
+   buttons, which keep their color in the same shape and states.
    Every button has a 1px border, so the 2px focus ring (border plus an inset
    shadow) never changes its size or nudges its neighbors. */
 .btn {
@@ -313,10 +313,9 @@ button, input, select, textarea { font-family: inherit; }
 .btn-in-plus,
 .plus-btn { background: var(--color-cream); color: var(--text); border-color: var(--color-tan); }
 
-/* Red and orange */
+/* Red */
 .btn-danger,
 .btn-out { background: var(--red); color: var(--color-cream); }
-.btn-warning { background: var(--orange); color: var(--text); }
 
 /* Hover only where there's a mouse, so it doesn't stick after a tap. */
 @media (hover: hover) {
@@ -324,8 +323,7 @@ button, input, select, textarea { font-family: inherit; }
   .btn-success:hover:not(:disabled),
   .btn-in:hover:not(:disabled),
   .btn-danger:hover:not(:disabled),
-  .btn-out:hover:not(:disabled),
-  .btn-warning:hover:not(:disabled) { box-shadow: 0 6px 6px rgba(20, 20, 20, .2); }
+  .btn-out:hover:not(:disabled) { box-shadow: 0 6px 6px rgba(20, 20, 20, .2); }
   .btn-ghost:hover:not(:disabled),
   .btn-in-plus:hover:not(:disabled),
   .plus-btn:hover:not(:disabled) { background: #F0EDE2; }
@@ -340,7 +338,6 @@ button, input, select, textarea { font-family: inherit; }
 .plus-btn:active:not(:disabled) { background: var(--color-light-olive); }
 .btn-danger:active:not(:disabled),
 .btn-out:active:not(:disabled) { background: color-mix(in srgb, var(--red) 85%, black); box-shadow: none; }
-.btn-warning:active:not(:disabled) { background: color-mix(in srgb, var(--orange) 85%, black); box-shadow: none; }
 
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -394,7 +391,7 @@ button, input, select, textarea { font-family: inherit; }
   align-items: center;
   padding: 9px 14px;
   border-bottom: 1px solid var(--border);
-  gap: 10px;
+  gap: 8px; /* Figma's gap after the position number */
   transition: background .1s;
 }
 .player-row:last-child { border-bottom: none; }
@@ -403,13 +400,17 @@ button, input, select, textarea { font-family: inherit; }
 .player-row.empty-row { color: var(--text-muted); font-size: .85rem; font-style: italic; }
 
 .player-pos { min-width: 26px; text-align: right; font-size: .82rem; color: var(--text-muted); font-weight: 600; }
-.player-name-cell { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
-.player-name-text { font-size: .95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Badges sit at the right end of the row, so they line up down the list
-   (Figma 3317:20044). The +1 stays with the name. */
+   (Figma 3317:20044). The +1 stays with the name.
+   When space runs out the name wraps, not the badges: the name only gets what
+   the badges leave (it starts at zero and grows), but never less than its
+   longest word, so it breaks between words. Only past that, on a crowded row
+   on a narrow phone, do the badges wrap too. */
+.player-name-cell { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: min-content; }
+.player-name-text { font-size: .95rem; }
 .player-badges {
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px;
-  flex-shrink: 0; max-width: 60%;
+  flex: 0 1 auto;
 }
 
 .green-dot {
@@ -758,6 +759,9 @@ select.form-input:disabled { background-image: url('./assets/icons/chevron-updow
 .invite-link { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; word-break: break-all; margin-bottom: 8px; }
 .invite-fresh a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .invite-meta { font-weight: 400; font-size: .75rem; color: var(--text-muted); }
+/* Invite details on their own line under the name, so the buttons beside them
+   don't squeeze them into a narrow column on phones. */
+.admin-player-name.invite-name { flex-direction: column; align-items: flex-start; gap: 2px; }
 
 .strike-date-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-muted); margin: 8px 0; }
 .strike-date-row input { flex: 1; padding: 8px 10px; font: inherit; }

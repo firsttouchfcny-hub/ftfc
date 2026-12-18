@@ -632,7 +632,7 @@ function GearAdmin({ commitments, busy, takeDate, onMarkReturned, onReassign, on
           </span>
           <div className="gear-admin-actions">
             <button className="btn btn-sm btn-success" disabled={busy} onClick={() => onMarkReturned(c.id, true)}>Returned</button>
-            <button className="btn btn-sm btn-warning" disabled={busy} onClick={() => onMarkReturned(c.id, false)}>Late</button>
+            <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => onMarkReturned(c.id, false)}>Late</button>
             <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => onReassign(c)}>Reassign</button>
             <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => onRemove(c.id)}>✕</button>
           </div>
