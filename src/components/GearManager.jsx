@@ -5,6 +5,7 @@ import {
 import { db } from '../firebase/config';
 import { ensureAccount, ensureAccountByPhone } from '../utils/identity';
 import { isSamePerson, rosterDocId, toE164 } from '../utils/helpers';
+import { ask, askText, tell } from '../utils/dialog';
 import {
   GEAR_TYPE_ORDER, GEAR_DEFS, gearIcon, gearLabel, gearNeed,
   isGearOpen, gearTakeDate, todayKey, gameDaysAfter,
@@ -160,10 +161,22 @@ export default function GearManager({ playerName, deviceId, uid, amAdmin, suspen
     if (busy) return;
     const c = commitments.find((x) => x.id === id);
     if (c && hasGear(c)) {
-      window.alert('You already have this gear, so it can\'t be cancelled. Bring it back on game day (it clears itself), or ask an admin to reassign it.');
+      await tell({
+        icon: 'warning',
+        body: (
+          <>
+            <strong>{c.takerName} already has the {gearLabel(c.type)} {gearIcon(c.type)}</strong>
+            {', so it can’t be cancelled. It clears itself when it’s brought back on game day, or an admin can reassign it.'}
+          </>
+        ),
+      });
       return;
     }
-    if (!window.confirm('Cancel this gear commitment?')) return;
+    if (!(await ask({
+      headline: 'Cancel this gear commitment?',
+      confirmLabel: 'Yes, cancel',
+      cancelLabel: 'Keep it',
+    }))) return;
     setBusy(true);
     try {
       const c = commitments.find((x) => x.id === id);
@@ -225,8 +238,12 @@ export default function GearManager({ playerName, deviceId, uid, amAdmin, suspen
   };
 
   const reassign = async (c) => {
-    const input = window.prompt(
-      `Reassign ${gearLabel(c.type)} (currently ${c.takerName}) — enter a phone number (preferred) or a name:`, '');
+    const input = await askText({
+      headline: `Reassign ${gearLabel(c.type)} ${gearIcon(c.type)}`,
+      body: `Currently ${c.takerName}. Enter a phone number (preferred) or a name.`,
+      placeholder: 'Phone number or name',
+      confirmLabel: 'Reassign',
+    });
     if (!input || !input.trim()) return;
     // Phone resolves to the one canonical account; name is the fallback. Either
     // way the commitment carries their stable uid, so it links to their signup.
@@ -255,7 +272,10 @@ export default function GearManager({ playerName, deviceId, uid, amAdmin, suspen
     const phone = (ident.phone || '').trim();
     const name  = (ident.name  || '').trim();
     const e164  = phone ? toE164(phone) : null;
-    if (phone && !e164) { window.alert('Enter a valid 10-digit US number (or +country code for international), or leave phone blank and use a name.'); return; }
+    if (phone && !e164) {
+      await tell({ body: 'Enter a valid 10-digit US number (or +country code for international), or leave phone blank and use a name.' });
+      return;
+    }
     if (!e164 && !name) return; // nothing to identify the person by
     const held = mode === 'held';
     const useTake = held ? todayKey() : (takeOn || takeDate); // held = out now; take = chosen day
@@ -302,7 +322,8 @@ export default function GearManager({ playerName, deviceId, uid, amAdmin, suspen
         }
       }
       if (dayFull) {
-        window.alert(`${gearLabel(type)} already has enough coming that day — pick another bring-back date.`);
+        // Every gear name is plural ("Goals", "Balls & cones", "Bibs"), so "are".
+        await tell({ body: `Enough ${gearLabel(type)} ${gearIcon(type)} are already coming back on ${fmtDay(backDate)} — pick another bring-back date.` });
       }
     } catch (err) {
       console.error('[FTFC] manual add failed:', err);
@@ -552,7 +573,7 @@ export default function GearManager({ playerName, deviceId, uid, amAdmin, suspen
             <GearAdmin
               commitments={commitments} busy={busy} takeDate={takeDate}
               onMarkReturned={markReturned} onReassign={reassign}
-              onRemove={cancelCommitment} onAdd={addManual} nameFor={nameFor}
+              onRemove={cancelCommitment} onAdd={addManual} nameFor={nameFor} hasGear={hasGear}
             />
           )}
         </>
@@ -561,7 +582,7 @@ export default function GearManager({ playerName, deviceId, uid, amAdmin, suspen
   );
 }
 
-function GearAdmin({ commitments, busy, takeDate, onMarkReturned, onReassign, onRemove, onAdd, nameFor }) {
+function GearAdmin({ commitments, busy, takeDate, onMarkReturned, onReassign, onRemove, onAdd, nameFor, hasGear }) {
   const [addType, setAddType] = useState('goal');
   const [addPhone, setAddPhone] = useState('');
   const [addName, setAddName] = useState('');
@@ -634,7 +655,11 @@ function GearAdmin({ commitments, busy, takeDate, onMarkReturned, onReassign, on
             <button className="btn btn-sm btn-success" disabled={busy} onClick={() => onMarkReturned(c.id, true)}>Returned</button>
             <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => onMarkReturned(c.id, false)}>Late</button>
             <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => onReassign(c)}>Reassign</button>
-            <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => onRemove(c.id)}>✕</button>
+            {/* Once they have the gear it can't be cancelled (see cancelCommitment):
+                reassign it instead. */}
+            {!hasGear(c) && (
+              <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => onRemove(c.id)}>✕</button>
+            )}
           </div>
         </div>
       ))}
