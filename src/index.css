@@ -197,8 +197,8 @@ button, input, select, textarea { font-family: inherit; }
 .gear-admin { display: flex; flex-direction: column; gap: 6px; background: var(--bg); border-radius: var(--radius); padding: 8px 10px; }
 .gear-admin-add { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
 .gear-admin-lbl { font-size: .74rem; color: var(--text-muted); }
-.gear-admin-add input, .gear-admin-add select { padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: .8rem; }
-.gear-admin-add input { flex: 1; min-width: 90px; }
+.gear-admin-add input:not([type="checkbox"]), .gear-admin-add select { padding: 5px 7px; font-size: .8rem; }
+.gear-admin-add input:not([type="checkbox"]) { flex: 1; min-width: 90px; }
 .gear-admin-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 6px; }
 .gear-admin-info { font-size: .8rem; }
 .gear-admin-set { color: var(--text-muted); font-size: .72rem; }
@@ -244,13 +244,6 @@ button, input, select, textarea { font-family: inherit; }
 }
 .you-row-label strong { color: var(--text); font-weight: 600; }
 .you-row-actions { display: flex; gap: 8px; }
-.badge-verified {
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: .72rem;
-  font-weight: 600;
-  letter-spacing: .2px;
-}
 
 /* ── Suspension banner ─────────────────────────────────────────────────── */
 .suspension-banner {
@@ -276,42 +269,75 @@ button, input, select, textarea { font-family: inherit; }
 }
 .action-hint { font-size: .8rem; color: var(--text-muted); width: 100%; margin-top: 2px; }
 
-/* ── Buttons ───────────────────────────────────────────────────────────── */
+/* ── Buttons (Figma 2673:7973) ─────────────────────────────────────────────
+   Primary: Dark Gray fill. Secondary: Cream with a Tan border. Each has
+   hover, pressed, keyboard-focus and disabled states.
+   Not in Figma yet: the small size (36px, approved by Cristian), and the red
+   buttons, which keep their color in the same shape and states.
+   Every button has a 1px border, so the 2px focus ring (border plus an inset
+   shadow) never changes its size or nudges its neighbors. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: none;
-  border-radius: 8px;
-  font-size: .95rem;
-  font-weight: 600;
-  padding: 10px 20px;
+  height: 56px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  font: 700 16px/normal var(--font-family-base);
   cursor: pointer;
-  transition: opacity .15s, transform .1s;
+  transition: background-color .12s ease, box-shadow .12s ease;
   white-space: nowrap;
   text-decoration: none;
-  background: var(--color-tan-60);
+  background: var(--color-cream);
   color: var(--text);
 }
-.btn:active { transform: scale(.97); }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn:focus-visible { outline: none; border-color: #645AC8; box-shadow: inset 0 0 0 1px #645AC8; }
 .btn-full { width: 100%; }
+.btn-sm { height: 36px; padding: 0 14px; border-radius: 16px; font-size: 14px; }
 
-.btn-in      { background: var(--color-dark-gray); color: var(--color-cream); border: 1.5px solid var(--color-dark-gray); flex: 1; } /* border: same height as In +1 */
-.btn-in-plus { flex: 1; }
-.btn-out     { background: var(--red);   color: var(--color-cream); flex: 1; }
-.btn-primary { background: var(--color-dark-gray); color: var(--color-cream); }
-.btn-success { background: var(--color-dark-gray); color: var(--color-cream); }
-.btn-danger  { background: var(--red);   color: var(--color-cream); }
-.btn-warning { background: var(--orange); color: var(--text); }
+.btn-in, .btn-in-plus, .btn-out { flex: 1; }
+
+/* Primary */
+.btn-primary,
+.btn-success,
+.btn-in { background: var(--color-dark-gray); color: var(--color-cream); }
+.btn-primary:focus-visible,
+.btn-success:focus-visible,
+.btn-in:focus-visible { background: #1D1A22; }
+
+/* Secondary */
 .btn-ghost,
 .btn-in-plus,
-.plus-btn    { background: var(--surface); color: var(--text-muted); border: 1.5px solid var(--border); }
-.btn-ghost:hover,
-.btn-in-plus:hover,
-.plus-btn:hover { background: var(--blue-light); }
-.btn-sm { font-size: .8rem; padding: 6px 12px; }
+.plus-btn { background: var(--color-cream); color: var(--text); border-color: var(--color-tan); }
+
+/* Red */
+.btn-danger,
+.btn-out { background: var(--red); color: var(--color-cream); }
+
+/* Hover only where there's a mouse, so it doesn't stick after a tap. */
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled),
+  .btn-success:hover:not(:disabled),
+  .btn-in:hover:not(:disabled),
+  .btn-danger:hover:not(:disabled),
+  .btn-out:hover:not(:disabled) { box-shadow: 0 6px 6px rgba(20, 20, 20, .2); }
+  .btn-ghost:hover:not(:disabled),
+  .btn-in-plus:hover:not(:disabled),
+  .plus-btn:hover:not(:disabled) { background: #F0EDE2; }
+}
+
+/* Pressed: after hover, so it wins while the mouse is down. */
+.btn-primary:active:not(:disabled),
+.btn-success:active:not(:disabled),
+.btn-in:active:not(:disabled) { background: #121016; box-shadow: none; }
+.btn-ghost:active:not(:disabled),
+.btn-in-plus:active:not(:disabled),
+.plus-btn:active:not(:disabled) { background: var(--color-light-olive); }
+.btn-danger:active:not(:disabled),
+.btn-out:active:not(:disabled) { background: color-mix(in srgb, var(--red) 85%, black); box-shadow: none; }
 
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -365,7 +391,7 @@ button, input, select, textarea { font-family: inherit; }
   align-items: center;
   padding: 9px 14px;
   border-bottom: 1px solid var(--border);
-  gap: 10px;
+  gap: 8px; /* Figma's gap after the position number */
   transition: background .1s;
 }
 .player-row:last-child { border-bottom: none; }
@@ -374,8 +400,18 @@ button, input, select, textarea { font-family: inherit; }
 .player-row.empty-row { color: var(--text-muted); font-size: .85rem; font-style: italic; }
 
 .player-pos { min-width: 26px; text-align: right; font-size: .82rem; color: var(--text-muted); font-weight: 600; }
-.player-name-cell { display: flex; align-items: center; gap: 6px; flex: 1; }
+/* Badges sit at the right end of the row, so they line up down the list
+   (Figma 3317:20044). The +1 stays with the name.
+   When space runs out the name wraps, not the badges: the name only gets what
+   the badges leave (it starts at zero and grows), but never less than its
+   longest word, so it breaks between words. Only past that, on a crowded row
+   on a narrow phone, do the badges wrap too. */
+.player-name-cell { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: min-content; }
 .player-name-text { font-size: .95rem; }
+.player-badges {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px;
+  flex: 0 1 auto;
+}
 
 .green-dot {
   width: 9px; height: 9px;
@@ -386,15 +422,16 @@ button, input, select, textarea { font-family: inherit; }
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 25%, transparent);
 }
 
+/* Badges (Figma 2730:10519): one neutral color, the word first, then its icon. */
 .badge {
-  background: var(--color-tan-20); /* one color for every badge (Figma 2730:10519) */
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-tan-20);
   color: var(--text);
-  font-size: .68rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 20px;
-  text-transform: uppercase;
-  letter-spacing: .5px;
+  font: 600 12px/15px var(--font-family-base); /* fixed, so an emoji doesn't make it taller */
+  padding: 4px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 .badge-plus { background: var(--color-tan-60); }
@@ -517,17 +554,7 @@ button, input, select, textarea { font-family: inherit; }
   font-size: .78rem;
   font-weight: 700;
 }
-.admin-textarea {
-  width: 100%;
-  border: 1.5px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 10px;
-  font-size: .9rem;
-  font-family: inherit;
-  resize: vertical;
-  color: var(--text);
-}
-.admin-textarea:focus { outline: none; border-color: var(--green); }
+.admin-textarea { resize: vertical; } /* the rest is with the text fields */
 
 .admin-player-list { display: flex; flex-direction: column; gap: 6px; }
 .admin-player-row {
@@ -564,13 +591,7 @@ button, input, select, textarea { font-family: inherit; }
   color: var(--text-muted);
   cursor: pointer;
 }
-.plusone-select {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 3px 6px;
-  font-size: .85rem;
-  background: #fff;
-}
+.plusone-select { padding: 3px 6px; font-size: .85rem; }
 
 /* ── Strike log ────────────────────────────────────────────────────────── */
 .strike-log { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
@@ -618,16 +639,65 @@ button, input, select, textarea { font-family: inherit; }
 .modal-subtitle { font-size: .9rem; text-align: center; color: var(--text-muted); margin-top: -8px; }
 .modal-note { font-size: .78rem; color: var(--text-muted); text-align: center; }
 
-.form-input {
+/* ── Text fields (Figma 2666:7754) ─────────────────────────────────────────
+   Full size for the pop-ups and full-width admin fields; a compact version for
+   crowded admin and gear rows. Same colors and focus in both. */
+.form-input,
+.admin-textarea {
   width: 100%;
-  border: 1.5px solid var(--border);
-  border-radius: 8px;
-  padding: 11px 13px;
-  font-size: 1rem;
-  font-family: inherit;
+  border: 2px solid var(--color-tan);
+  border-radius: 16px;
+  padding: 16px;
+  font: 400 16px/24px var(--font-family-base);
   color: var(--text);
+  background: var(--color-white);
+  transition: border-color .12s ease, box-shadow .12s ease;
 }
-.form-input:focus { outline: none; border-color: var(--green); }
+.form-input::placeholder,
+.admin-textarea::placeholder { color: var(--color-dark-gray-90); opacity: .5; }
+
+.plusone-select,
+.gear-admin-add input:not([type="checkbox"]),
+.gear-admin-add select,
+.strike-date-row input {
+  border: 2px solid var(--color-tan);
+  border-radius: 8px;
+  background-color: var(--color-white);
+  color: var(--text);
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+
+.form-input:focus,
+.admin-textarea:focus,
+.plusone-select:focus,
+.gear-admin-add input:not([type="checkbox"]):focus,
+.gear-admin-add select:focus,
+.strike-date-row input:focus {
+  outline: none;
+  border-color: var(--color-dark-gray);
+  box-shadow: 0 0 4px rgba(79, 70, 229, .2);
+}
+.form-input:disabled,
+.admin-textarea:disabled {
+  background-color: #F5F5F5;
+  border-color: var(--color-dark-gray-25);
+  color: var(--color-dark-gray-50);
+}
+
+/* Drop-downs: Figma's up/down chevron in place of the browser's arrow. */
+select.form-input {
+  appearance: none;
+  padding-right: 48px;
+  background-image: url('./assets/icons/chevron-updown.svg');
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  cursor: pointer;
+}
+select.form-input:disabled { background-image: url('./assets/icons/chevron-updown-disabled.svg'); cursor: not-allowed; }
+
+/* A pop-up showing an error outlines the field it's about in red. */
+.modal input.form-input:has(~ .form-error) { border-color: var(--red); box-shadow: none; }
+
 .form-error { color: var(--red); font-size: .82rem; margin-top: 4px; }
 /* Pop-up forms: space above the main button, whatever sits over it */
 .modal form .btn-primary { margin-top: 16px; }
@@ -660,7 +730,7 @@ button, input, select, textarea { font-family: inherit; }
 /* Add/remove a +1 guest while signed up */
 .signed-in-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .plus-stepper { display: inline-flex; align-items: center; gap: 8px; }
-.plus-btn { min-width: 42px; padding: 6px 10px; }
+.plus-btn { min-width: 42px; padding: 0 12px; }
 .plus-stepper-count {
   font-size: .9rem; font-weight: 600; color: var(--text);
   min-width: 72px; text-align: center;
@@ -689,6 +759,9 @@ button, input, select, textarea { font-family: inherit; }
 .invite-link { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; word-break: break-all; margin-bottom: 8px; }
 .invite-fresh a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .invite-meta { font-weight: 400; font-size: .75rem; color: var(--text-muted); }
+/* Invite details on their own line under the name, so the buttons beside them
+   don't squeeze them into a narrow column on phones. */
+.admin-player-name.invite-name { flex-direction: column; align-items: flex-start; gap: 2px; }
 
 .strike-date-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-muted); margin: 8px 0; }
-.strike-date-row input { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: inherit; font: inherit; }
+.strike-date-row input { flex: 1; padding: 8px 10px; font: inherit; }

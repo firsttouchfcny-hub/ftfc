@@ -457,9 +457,9 @@ export default function AdminPanel({ session, players, today, adminName }) {
               <div key={a.id} className="admin-player-row">
                 <span className="admin-player-name">
                   {a.name || a.id}
-                  <span className="badge badge-admin">admin</span>
+                  <span className="badge badge-admin">Admin</span>
                   {a.phoneVerified && (
-                    <span className="badge badge-verified">✓ verified</span>
+                    <span className="badge badge-verified">Verified ✓</span>
                   )}
                 </span>
                 <button
@@ -483,8 +483,8 @@ export default function AdminPanel({ session, players, today, adminName }) {
               <div key={p.id} className="admin-player-row">
                 <span className="admin-player-name">
                   {p.name}
-                  {p.isAdmin && <span className="badge badge-admin">admin</span>}
-                  {p.priority && <span className="badge badge-priority">priority</span>}
+                  {p.isAdmin && <span className="badge badge-admin">Admin</span>}
+                  {p.priority && <span className="badge badge-priority">Priority</span>}
                 </span>
                 <div className="admin-controls">
                   <label className="ctrl-label">
@@ -555,7 +555,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
             If it's already served, it's recorded but no ban applies.
           </p>
         )}
-        <button className="btn btn-warning" onClick={handleIssueStrikes}>
+        <button className="btn btn-primary" onClick={handleIssueStrikes}>
           ⚡ Issue Strikes
         </button>
       </div>

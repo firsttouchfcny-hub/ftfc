@@ -70,34 +70,33 @@ export default function PlayerList({ players: playersProp, deviceId, playerName,
       player.deviceId === deviceId ||
       (player.isMainEntry && player.name.toLowerCase() === playerName?.toLowerCase());
 
+    // Match the gear role by stable uid first (so a renamed row keeps its
+    // badge), falling back to the name key for rows without a uid.
+    const r = player.isMainEntry
+      ? (roles[player.uid] || roles[player.name?.toLowerCase().trim()])
+      : null;
+    const bring = r?.bring || [];
+    const take = r?.take || [];
+    const badges = [
+      ...bring.map((t) => <span key={`b${t}`} className="badge badge-bring">Bringing {gearIcon(t)}</span>),
+      ...take.map((t) => <span key={`t${t}`} className="badge badge-take">Take home {gearIcon(t)}</span>),
+      player.isAdmin && <span key="admin" className="badge badge-admin">Admin</span>,
+      !bring.length && !take.length && !player.isAdmin &&
+        gearPri.has(player.name?.toLowerCase().trim()) &&
+        <span key="gearpri" className="badge badge-gearpri" title="Took gear home this week">Gear ⭐</span>,
+      amAdmin && player.priority && !player.isAdmin &&
+        <span key="priority" className="badge badge-priority">Priority</span>,
+    ].filter(Boolean);
+
     return (
       <div key={player.id} className={`player-row${isOwn ? ' own' : ''}${player.isAdmin ? ' is-admin' : ''}`}>
         <span className="player-pos">{position}</span>
         <span className="player-name-cell">
           {isOwn && <span className="green-dot" title="You" />}
           <span className="player-name-text">{player.name}</span>
-          {(() => {
-            // Match the gear role by stable uid first (so a renamed row keeps its
-            // badge), falling back to the name key for rows without a uid.
-            const r = player.isMainEntry
-              ? (roles[player.uid] || roles[player.name?.toLowerCase().trim()])
-              : null;
-            const bring = r?.bring || [];
-            const take = r?.take || [];
-            return (
-              <>
-                {bring.map((t) => <span key={`b${t}`} className="badge badge-bring">{gearIcon(t)} bringing</span>)}
-                {take.map((t) => <span key={`t${t}`} className="badge badge-take">{gearIcon(t)} take home</span>)}
-                {player.isAdmin && <span className="badge badge-admin">admin</span>}
-                {!bring.length && !take.length && !player.isAdmin &&
-                  gearPri.has(player.name?.toLowerCase().trim()) &&
-                  <span className="badge badge-gearpri" title="Took gear home this week">⭐ gear</span>}
-              </>
-            );
-          })()}
-          {amAdmin && player.priority && !player.isAdmin && <span className="badge badge-priority">priority</span>}
           {!player.isMainEntry && <span className="badge badge-plus">+1</span>}
         </span>
+        {badges.length > 0 && <span className="player-badges">{badges}</span>}
       </div>
     );
   };
