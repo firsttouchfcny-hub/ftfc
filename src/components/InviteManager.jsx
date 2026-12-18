@@ -78,7 +78,7 @@ export default function InviteManager({ adminName }) {
         disabled={busy}
       />
       <button className="btn btn-primary" onClick={handleCreate} disabled={busy}>
-        {busy ? 'Creating…' : '➕ Create invite link'}
+        {busy ? 'Creating…' : '+ Create invite link'}
       </button>
       {error && <p className="form-error">{error}</p>}
 
