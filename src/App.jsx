@@ -15,7 +15,8 @@ import KickoffGif  from './components/KickoffGif';
 import { getStoredInvite, clearStoredInvite, redeemInvite } from './utils/invites';
 import { registerServiceWorker } from './utils/push';
 import { accountRef } from './utils/identity';
-import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, dropBlockingCommitments, gearTakeDate, gearLabel } from './utils/gear';
+import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, dropBlockingCommitments, gearTakeDate, gearLabel, gearIcon } from './utils/gear';
+import { ask, tell } from './utils/dialog';
 import {
   getSessionDate, getDeviceId, normalizeName, newUid, rollCallOpenDayLabel,
   isSamePerson, rosterDocId, getEasternNow, isGameDay, formatDateShort,
@@ -465,19 +466,33 @@ export default function App() {
     if (blocking.length) {
       const bringing = blocking.filter((c) => c.returnDate === today);
       const taking = blocking.filter((c) => c.returnDate !== today);
-      const labels = (list) => list.map((g) => gearLabel(g.type)).join(' & ');
+      // "Goals 🥅 and Balls & cones ⚽" (three: "Goals 🥅, Balls & cones ⚽ and Bibs 🧺"):
+      // "and" between items, so it never blurs with the & inside "Balls & cones".
+      const labels = (list) => {
+        const names = list.map((g) => `${gearLabel(g.type)} ${gearIcon(g.type)}`);
+        return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+      };
       const what = [
         bringing.length && `bringing ${labels(bringing)} to this game`,
         taking.length && `taking ${labels(taking)} home after this game`,
       ].filter(Boolean).join(' and ');
-      window.alert(
-        `You're ${what} — you can't drop from it while you have that gear.\n\n` +
-        'Ask an admin to reassign it to someone else first.'
-      );
+      await tell({
+        icon: 'warning',
+        body: (
+          <>
+            <strong>You’re {what}</strong>
+            {' — you can’t drop while you’re down for gear. Ask an admin to reassign it to another player and then come back to drop out.'}
+          </>
+        ),
+      });
       return;
     }
     // #5 — confirm before dropping
-    if (!window.confirm('Out — are you sure? This removes you from the list.')) return;
+    if (!(await ask({
+      headline: 'Are you sure?',
+      body: 'If you drop out you will lose your current spot and signing up again might not guarantee a spot.',
+      confirmLabel: 'Yes, I’m out',
+    }))) return;
 
     // Act on MY entry — match by uid (the person) first, so OUT works even from a
     // different device than the one that signed in; deviceId is the fallback for
@@ -597,9 +612,12 @@ export default function App() {
       inv = await redeemInvite(code, { uid: newId, name, phone: onboardPhone });
     } catch (err) {
       console.error('[FTFC] invite redeem failed:', err);
-      window.alert(err.status === 'used'
-        ? 'Sorry — this invite link was just used by someone else. Ask an admin for a new one.'
-        : 'Your invite link is no longer valid. Ask an admin for a new one.');
+      await tell({
+        icon: 'warning',
+        body: err.status === 'used'
+          ? 'Sorry — this invite link was just used by someone else. Ask an admin for a new one.'
+          : 'Your invite link is no longer valid. Ask an admin for a new one.',
+      });
       clearStoredInvite();
       setOnboardPhone(null);
       return;
