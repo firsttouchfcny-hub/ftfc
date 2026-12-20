@@ -649,7 +649,7 @@ export default function App() {
                 <span className="you-row-label">
                   Signed in as <strong>{displayName}</strong>
                   {playerProfile?.phoneVerified && (
-                    <span className="badge badge-verified" title="Phone verified">✓ verified</span>
+                    <span className="badge badge-verified" title="Phone verified">Verified ✓</span>
                   )}
                 </span>
                 <div className="you-row-actions">
