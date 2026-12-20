@@ -230,7 +230,7 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
               autoFocus
               disabled={busy}
             />
-            <p className="modal-note" style={{ textAlign: 'left', margin: '4px 0 8px' }}>
+            <p className="modal-note" style={{ textAlign: 'left', margin: '4px 0 0' }}>
               {dialCode === '1'
                 ? 'Just your 10-digit number — no need to add +1.'
                 : dialCode === ''
@@ -278,7 +278,7 @@ export default function PhoneVerify({ uid, onClose, onVerified, onboarding = fal
             type="button"
             className="btn btn-ghost btn-full"
             onClick={onClose}
-            style={{ marginTop: 8 }}
+            style={{ marginTop: -6 }} // .modal's 14px gap − 6 = 8px, like the other buttons
             disabled={busy}
           >
             Cancel

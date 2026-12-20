@@ -3,7 +3,6 @@
 // Design: Figma FTFC-Web, node 4142:12511.
 
 import { Component } from 'react';
-import '@fontsource-variable/plus-jakarta-sans'; // only downloaded once something uses it
 import './ErrorBoundary.css';
 import offsidePlayer from '../assets/offside-player.svg';
 

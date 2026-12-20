@@ -1,14 +1,4 @@
-/* Crash screen (see ErrorBoundary.jsx). First screen in the redesign's look; the
-   color names match the redesign's tokens so they can move to a shared file later. */
-:root {
-  --color-dark-gray:   #1F1F1F;
-  --color-cream:       #FBF9F0;
-  --color-light-olive: #E6E4D7;
-}
-
-/* #root is capped at 520px, so color the whole page behind it too. */
-body:has(.crash-screen) { background: var(--color-light-olive); }
-
+/* Crash screen (see ErrorBoundary.jsx). */
 .crash-screen {
   min-height: 100svh;
   padding: 140px 24px 32px;
@@ -18,7 +8,7 @@ body:has(.crash-screen) { background: var(--color-light-olive); }
   gap: 24px;
   background: var(--color-light-olive);
   color: var(--color-dark-gray);
-  font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-family-base);
   text-align: center;
 }
 
@@ -39,7 +29,7 @@ body:has(.crash-screen) { background: var(--color-light-olive); }
   border-radius: 100px;
   background: var(--color-dark-gray);
   color: var(--color-cream);
-  font: 700 16px/normal 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+  font: 700 16px/normal var(--font-family-base);
   cursor: pointer;
   transition: background-color 120ms ease, box-shadow 120ms ease;
 }
