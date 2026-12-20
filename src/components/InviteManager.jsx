@@ -3,6 +3,7 @@ import {
   createInvite, cancelInvite, listRecentInvites, inviteStatus, inviteLink, INVITE_TTL_DAYS,
 } from '../utils/invites';
 import { formatDateShort } from '../utils/helpers';
+import { ask, showText } from '../utils/dialog';
 
 // Admin: create single-use invite links for new members, share them, and see
 // which are still open, used (and by whom), expired or canceled.
@@ -30,7 +31,13 @@ export default function InviteManager({ adminName }) {
   const copy = async (code) => {
     const text = inviteLink(code);
     try { await navigator.clipboard.writeText(text); }
-    catch { window.prompt('Copy this invite link:', text); }
+    catch {
+      await showText({
+        headline: 'Copy this invite link',
+        body: 'Your browser didn’t let the app copy it. It’s selected below, ready to copy.',
+        value: text,
+      });
+    }
     setCopied(code);
     setTimeout(() => setCopied((c) => (c === code ? null : c)), 2000);
   };
@@ -54,7 +61,12 @@ export default function InviteManager({ adminName }) {
   };
 
   const handleCancel = async (inv) => {
-    if (!window.confirm(`Cancel the invite${inv.forName ? ` for ${inv.forName}` : ''}? The link will stop working.`)) return;
+    if (!(await ask({
+      headline: `Cancel the invite${inv.forName ? ` for ${inv.forName}` : ''}?`,
+      body: 'The link will stop working.',
+      confirmLabel: 'Cancel invite',
+      cancelLabel: 'Keep it',
+    }))) return;
     await cancelInvite(inv.code);
     if (fresh?.code === inv.code) setFresh(null);
     await load();

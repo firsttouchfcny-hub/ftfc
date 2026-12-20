@@ -4,6 +4,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import './styles/tokens.css'
 import './index.css'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import DialogHost from './components/DialogHost.jsx'
 
 // Loaded from inside the ErrorBoundary, so a failure while the app starts (e.g.
 // missing Firebase settings) shows the crash screen too. Both files load Firebase,
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')).render(
       <Suspense fallback={null}>
         <App />
       </Suspense>
+      <DialogHost />
     </ErrorBoundary>
   </StrictMode>,
 )

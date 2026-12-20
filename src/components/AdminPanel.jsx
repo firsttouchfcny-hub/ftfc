@@ -11,6 +11,7 @@ import {
 } from '../utils/helpers';
 import { accountRef, findAccountByName, ensureAccount, ensureAccountByPhone } from '../utils/identity';
 import InviteManager from './InviteManager';
+import { ask } from '../utils/dialog';
 
 export default function AdminPanel({ session, players, today, adminName }) {
   const [bulkAddInput, setBulkAddInput]   = useState('');
@@ -112,7 +113,12 @@ export default function AdminPanel({ session, players, today, adminName }) {
   };
 
   const handleResetList = async () => {
-    if (!confirm('Reset the player list for today? This cannot be undone.')) return;
+    if (!(await ask({
+      headline: 'Reset the player list for today?',
+      body: 'This cannot be undone.',
+      confirmLabel: 'Reset list',
+      danger: true,
+    }))) return;
     try {
       // Delete every player doc in one atomic batch (batching is the right tool
       // here: one admin clearing many docs at once, not many clients contending).

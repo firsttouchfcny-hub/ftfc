@@ -1,0 +1,52 @@
+/* Dialogs (Figma 3155:9399). See DialogHost.jsx. Buttons and the text field use
+   the app's own .btn and .form-input styles. */
+
+.dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 20px 40px;
+  background: rgba(0, 0, 0, .2);
+  animation: dialog-fade .15s ease-out;
+}
+
+.dialog-card {
+  width: 100%;
+  max-width: 480px; /* the app's 520px column, less 20px a side */
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--color-cream);
+  color: var(--color-dark-gray);
+  font-family: var(--font-family-base);
+  filter: drop-shadow(0 2px 20px rgba(0, 0, 0, .1));
+  animation: dialog-rise .18s ease-out;
+}
+
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.dialog-icon     { display: block; width: 48px; height: 48px; flex-shrink: 0; }
+.dialog-headline { margin: 0; font: 700 28px/36px var(--font-family-base); overflow-wrap: break-word; }
+.dialog-body     { margin: 0; font: 400 16px/24px var(--font-family-base); overflow-wrap: break-word; }
+.dialog-body strong { font-weight: 700; }
+.dialog-field    { position: relative; width: 100%; }
+
+.dialog-buttons { display: flex; gap: 12px; }
+.dialog-buttons .btn { flex: 1 1 0; min-width: 0; }
+
+@keyframes dialog-fade { from { background: rgba(0, 0, 0, 0); } }
+@keyframes dialog-rise { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-scrim, .dialog-card { animation: none; }
+}
