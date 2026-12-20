@@ -43,8 +43,10 @@ function Dialog({ dialog }) {
     else answer(undefined);
   };
 
-  // Focus the field, or the main button, and give focus back when it closes.
-  // preventScroll: focusing must never scroll or nudge anything.
+  // Focus the field; on an "are you sure?" question, Cancel, so a stray Enter
+  // backs out instead of confirming; otherwise the only button. Focus goes
+  // back where it was when it closes. preventScroll: focusing must never
+  // scroll or nudge anything.
   useEffect(() => {
     const before = document.activeElement;
     const el = firstFocusRef.current;
@@ -129,9 +131,15 @@ function Dialog({ dialog }) {
 
         {twoButtons ? (
           <div className="dialog-buttons">
-            <button type="button" className="btn btn-ghost" onClick={cancel}>{cancelLabel}</button>
             <button
-              ref={field ? undefined : firstFocusRef}
+              ref={kind === 'ask' ? firstFocusRef : undefined}
+              type="button"
+              className="btn btn-ghost"
+              onClick={cancel}
+            >
+              {cancelLabel}
+            </button>
+            <button
               type="button"
               className={danger ? 'btn btn-danger' : 'btn btn-primary'}
               onClick={accept}
