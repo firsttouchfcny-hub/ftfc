@@ -39,6 +39,7 @@
 .type-heading-h2         { font: 700 28px/36px   var(--font-family-base); }
 .type-subheading-bold    { font: 700 22px/32px   var(--font-family-base); }
 .type-subheading-regular { font: 400 22px/32px   var(--font-family-base); }
+.type-title-bold         { font: 700 20px/28px   var(--font-family-base); }
 .type-body-regular       { font: 400 16px/normal var(--font-family-base); }
 .type-body-regular-tall  { font: 400 16px/24px   var(--font-family-base); }
 .type-body-semibold      { font: 600 16px/normal var(--font-family-base); }
