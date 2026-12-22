@@ -341,86 +341,149 @@ button, input, select, textarea { font-family: inherit; }
 
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* ── Player list ───────────────────────────────────────────────────────── */
-.player-list { display: flex; flex-direction: column; gap: 8px; }
+/* ── Player list (Figma "You're in" tables 2965:3768) ──────────────────── */
+.player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Rows' top and bottom padding: 4px while rows have no avatar (Cristian,
+     2026-12-21), back to Figma's 8px (48px rows) once the round avatars arrive.
+     The divider below Match 1 uses it too, to stay evenly spaced. */
+  --row-pad-y: 4px;
+}
+
+/* Cream card (Figma "Table" 2965:3769): no border, 24px corners. Match 1 and
+   Match 2 share one, the Bench gets its own. Its 8px side padding adds to each
+   row's own 8px. */
+.roster-card {
+  background: var(--color-cream);
+  border-radius: 24px;
+  padding: 16px 8px 20px;
+  display: flex;
+  flex-direction: column;
+}
+/* Between Match 1 and Match 2: Figma's hand-drawn dashed line (Dark Gray).
+   Every piece keeps its drawn size; the spare width is shared out between them
+   (9px apart at Figma's width).
+   24px above and below, plus two extras below so the space measures even from
+   line to line (the name's line above, the Match 2 title's line below)
+   (Cristian, 2026-12-21):
+   · the last row's bottom padding, which the title doesn't have, and
+   · 5px: the name's line sits about 7px inside its 32px row, the title's 28px
+     line only 2px inside its 32px header. */
+.match-divider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  height: 8px;
+  margin: 24px 0 calc(24px + var(--row-pad-y) + 5px);
+}
+.match-divider img { display: block; flex-shrink: 0; }
+/* The last mark is drawn turned, so it takes up 8 × 7.23. */
+.match-divider-turned {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 8px;
+  height: 7.23px;
+}
+.match-divider-turned img { transform: rotate(-90deg); }
 
 .list-empty {
-  background: var(--surface);
-  border-radius: var(--radius);
+  background: var(--color-cream);
+  border-radius: 24px;
   padding: 24px;
   text-align: center;
   color: var(--text-muted);
-  font-size: .95rem;
-  box-shadow: var(--shadow);
+  font: 400 14px/20px var(--font-family-base);
 }
 
-.match-block {
-  background: var(--surface);
-  border-radius: var(--radius);
-  overflow: hidden;
-  box-shadow: var(--shadow);
+.match-block { display: flex; flex-direction: column; gap: 12px; }
+
+/* Header: title (+ count), an icon and a second line when Match 2 is on hold
+   or off, and Copy at the right end. */
+.match-header { display: flex; align-items: center; gap: 8px; padding: 0 8px; min-height: 32px; }
+.match-header.has-icon { padding-left: 0; margin-bottom: 8px; } /* 20px to the rows, as drawn */
+.match-icon { flex-shrink: 0; display: block; }
+.match-heading { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.match-title { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; color: var(--text); }
+.match-count { font: 600 12px/normal var(--font-family-base); color: var(--text-muted); }
+.match-note  { font: 700 12px/normal var(--font-family-base); color: var(--text); }
+
+.copy-names { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+.copy-names-done { font: 600 12px/normal var(--font-family-base); color: var(--text); }
+
+/* Round icon button (Figma "Icon Button" 2754:3164, Small): 32px, 16px icon.
+   The tap area reaches 44px without changing how it looks. */
+.icon-btn {
+  position: relative;
+  width: 32px; height: 32px;
+  display: inline-grid; place-items: center;
+  padding: 0;
+  background: var(--color-cream);
+  border: 1px solid var(--color-tan);
+  border-radius: 1000px;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.icon-btn::after { content: ''; position: absolute; inset: -6px; }
+.icon-btn img { display: block; width: 16px; height: 16px; }
+.icon-btn:focus-visible { outline: none; border: 2px solid #3366CC; }
+.icon-btn:active { background: #F0EDE3; border-color: #B8B6AC; box-shadow: none; }
+@media (hover: hover) {
+  .icon-btn:hover { background: #F5F2E8; border-color: #B8B6AC; box-shadow: 0 6px 12px rgba(20, 20, 20, .2); }
 }
 
-.match-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  font-weight: 700;
-  font-size: .9rem;
-  letter-spacing: .3px;
-}
-.match-label.match1      { background: var(--color-dark-gray); color: var(--color-cream); }
-.match-label.match2      { background: var(--color-dark-gray); color: var(--color-cream); }
-.match-label.match2.unconfirmed,
-.match-label.match2.cancelled   { background: var(--color-tan); color: var(--text); } /* dark only once Match 2 is on */
-.match-label.bench       { background: var(--color-tan); color: var(--text); }
-
-.match-count { margin-left: auto; background: color-mix(in srgb, currentColor 18%, transparent); border-radius: 20px; padding: 1px 8px; font-size: .8rem; }
-.match-note  { margin-left: auto; font-size: .78rem; opacity: .9; font-weight: 400; }
-.copy-names-btn {
-  background: color-mix(in srgb, currentColor 12%, transparent); color: inherit;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-  border-radius: 6px; padding: 2px 8px; font-size: .75rem; font-weight: 600;
-  cursor: pointer; white-space: nowrap; font-family: inherit;
-}
-.copy-names-btn:active { background: color-mix(in srgb, currentColor 30%, transparent); }
+.roster-rows { display: flex; flex-direction: column; gap: 2px; }
+/* Match 2 rows fade until it's confirmed. Figma fades to 50%; 70% keeps the
+   14px names readable (50% is about 3:1 on Cream). */
+.roster-rows.dimmed .player-row { opacity: .7; }
 
 .player-row {
   display: flex;
   align-items: center;
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--border);
   gap: 8px; /* Figma's gap after the position number */
-  transition: background .1s;
+  padding: var(--row-pad-y) 8px; /* set on .player-list */
+  min-height: 40px; /* 32px of content, as drawn */
+  position: relative; /* for the line above it */
 }
-.player-row:last-child { border-bottom: none; }
-.player-row.own { background: var(--color-tan-40); }
-.player-row.is-admin { background: var(--color-tan-20); }
-.player-row.empty-row { color: var(--text-muted); font-size: .85rem; font-style: italic; }
+/* A Tan 40% line between rows (Cristian, 2026-12-21). It sits in the 2px gap,
+   so it moves nothing, and stops at the row's padding, in line with the number
+   and the badges. Not above a section's first row. */
+.player-row + .player-row::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -1.5px;
+  height: 1px;
+  background: var(--color-tan-40);
+}
+.player-row.empty-row { color: var(--text-muted); font: 400 14px/normal var(--font-family-base); }
 
-.player-pos { min-width: 26px; text-align: right; font-size: .82rem; color: var(--text-muted); font-weight: 600; }
+.player-pos { width: 18px; flex-shrink: 0; text-align: center; font: 700 12px/normal var(--font-family-base); color: var(--text); }
 /* Badges sit at the right end of the row, so they line up down the list
    (Figma 3317:20044). The +1 stays with the name.
    When space runs out the name wraps, not the badges: the name only gets what
    the badges leave (it starts at zero and grows), but never less than its
    longest word, so it breaks between words. Only past that, on a crowded row
    on a narrow phone, do the badges wrap too. */
-.player-name-cell { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: min-content; }
-.player-name-text { font-size: .95rem; }
+.player-name-cell { display: flex; align-items: center; gap: 4px; flex: 1 1 0; min-width: min-content; }
+.player-name-text { font: 400 14px/normal var(--font-family-base); }
 .player-badges {
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px;
   flex: 0 1 auto;
+  margin-left: 2px; /* 10px from the name, as drawn */
 }
 
-.green-dot {
-  width: 9px; height: 9px;
-  border-radius: 50%;
-  background: var(--green);
-  display: inline-block;
-  flex-shrink: 0;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 25%, transparent);
-}
+/* Loading placeholder: pulses, or holds still for people who asked for less motion. */
+.skeleton { display: block; background: var(--color-tan); border-radius: 6px; animation: skeleton-pulse 1.6s ease-in-out infinite; }
+.player-pos .skeleton { margin: 0 auto; }
+@keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; opacity: .75; } }
 
 /* Badges (Figma 2730:10519): one neutral color, the word first, then its icon. */
 .badge {
@@ -434,7 +497,8 @@ button, input, select, textarea { font-family: inherit; }
   white-space: nowrap;
   flex-shrink: 0;
 }
-.badge-plus { background: var(--color-tan-60); }
+.badge-plus,
+.badge-you { background: var(--color-tan-60); } /* the +1, and "You" on your own row */
 
 /* ── Rules ─────────────────────────────────────────────────────────────── */
 .rules-card {
