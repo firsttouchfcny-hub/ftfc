@@ -76,7 +76,7 @@ export async function enableNotifications() {
   await reg.showNotification('First Touch FC ⚽', {
     body: "Notifications are on — you'll get game and gear reminders right here.",
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/badge-96.png',
   });
   return { ok: true };
 }
