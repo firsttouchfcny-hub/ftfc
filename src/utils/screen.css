@@ -1,0 +1,39 @@
+/* Moving between the main page and Rules / Gear (see slide() in screen.js). */
+
+/* The page arrives first, then what's on it fades in. */
+.screen-content { animation: content-in 300ms ease-out 260ms backwards; }
+@keyframes content-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .screen-content { animation: none; } }
+
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-new(root) {
+  animation: 350ms cubic-bezier(.32, .72, 0, 1) both;
+  mix-blend-mode: normal;
+}
+
+/* Phones: the page slides over the main page, which drifts a little behind it. */
+html[data-slide='open']::view-transition-new(root) { animation-name: page-from-right; }
+html[data-slide='open']::view-transition-old(root) { animation-name: behind-out; }
+html[data-slide='back']::view-transition-old(root) { animation-name: page-to-right; z-index: 1; }
+html[data-slide='back']::view-transition-new(root) { animation-name: behind-in; }
+@keyframes page-from-right { from { transform: translateX(100%); } }
+@keyframes page-to-right { to { transform: translateX(100%); } }
+@keyframes behind-out { to { transform: translateX(-25%); } }
+@keyframes behind-in { from { transform: translateX(-25%); } }
+
+/* Wide windows: the app is a narrow column, so a full slide would cross the whole
+   screen. A short move with a fade instead, one page after the other: the first is
+   gone before the second shows, so their words never overlap. */
+@media (min-width: 640px) {
+  html[data-slide]::view-transition { background: var(--bg); }
+  html[data-slide]::view-transition-old(root) { animation: 120ms ease-in both; }
+  html[data-slide]::view-transition-new(root) { animation: 260ms cubic-bezier(.32, .72, 0, 1) 120ms both; }
+  html[data-slide='open']::view-transition-old(root) { animation-name: fade-out; }
+  html[data-slide='open']::view-transition-new(root) { animation-name: in-from-right; }
+  html[data-slide='back']::view-transition-old(root) { animation-name: out-to-right; }
+  html[data-slide='back']::view-transition-new(root) { animation-name: fade-in; }
+}
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes in-from-right { from { transform: translateX(48px); opacity: 0; } }
+@keyframes out-to-right { to { transform: translateX(24px); opacity: 0; } }
