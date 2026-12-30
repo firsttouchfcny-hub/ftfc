@@ -44,7 +44,12 @@ export default function KickoffGif() {
 
   const open = state.secsLeft === 0;
   return (
-    <div className={`kickoff-card${open ? ' is-open' : ''}`} aria-live="polite">
+    <div
+      className={`kickoff-card${open ? ' is-open' : ''}`}
+      aria-live="polite"
+      // Pop in once, not again each time you come back from Rules or Gear.
+      onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.style.animation = 'none'; }}
+    >
       <button type="button" className="kickoff-close" onClick={() => setDismissed(true)} aria-label="Hide">×</button>
       <img className="kickoff-gif" src={gif} alt="Soccer celebration" />
       {open ? (

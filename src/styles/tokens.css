@@ -6,6 +6,7 @@
   /* Dark Gray */
   --color-dark-gray:    #1F1F1F;
   --color-dark-gray-90: rgba(31, 31, 31, .9);
+  --color-dark-gray-70: rgba(31, 31, 31, .7);
   --color-dark-gray-50: rgba(31, 31, 31, .5); /* too faint for small text */
   --color-dark-gray-25: rgba(31, 31, 31, .25);
 
@@ -17,6 +18,7 @@
   --color-tan-20:      rgba(210, 207, 189, .2);
   --color-tan-40:      rgba(210, 207, 189, .4);
   --color-tan-60:      rgba(210, 207, 189, .6);
+  --color-tan-70:      rgba(210, 207, 189, .7);
 
   /* Accent */
   --color-red: #D80505;

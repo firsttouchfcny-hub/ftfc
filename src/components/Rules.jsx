@@ -1,72 +1,90 @@
-import { useState } from 'react';
+import './Rules.css';
+import calendarIcon from '../assets/icons/calendar.svg';
+import locationIcon from '../assets/icons/location.svg';
+import rollCallIcon from '../assets/icons/roll-call.svg';
+import clockIcon from '../assets/icons/clock.svg';
+import dropIcon from '../assets/icons/strike-drop.svg';
+import noShowIcon from '../assets/icons/strike-noshow.svg';
+import studsIcon from '../assets/icons/strike-studs.svg';
+import plusOneIcon from '../assets/icons/strike-plusone.svg';
+import { FIELD_MAP_URL } from '../utils/gameDate';
 
+// Ban length for the 1st, 2nd, 3rd… strike
+const BANS = ['1 week', '2 weeks', '4 weeks', '8 weeks', 'Rest of the year'];
+
+const ADMINS = ['Sam', 'Elle', 'Mikey', 'Colver', 'Keith', 'Eddie', 'Felipe', 'Euan', 'Cris'];
+
+// The Rules screen (Figma 2965:5407).
 export default function Rules() {
-  const [open, setOpen] = useState(false);
-
   return (
-    <div className="rules-card">
-      <button className="rules-toggle" onClick={() => setOpen(!open)}>
-        <span>📋 Rules &amp; Code of Conduct</span>
-        <span className="rules-chevron">{open ? '▲' : '▼'}</span>
-      </button>
+    <div className="rules">
+      <h1 className="type-heading-h2">Rules &amp; Code of conduct</h1>
 
-      {open && (
-        <div className="rules-body">
-          <h4>Schedule</h4>
-          <ul>
-            <li>📅 Monday – Friday &amp; Weekends at McCarren Park, Brooklyn</li>
-            <li>⏰ Kickoff at <strong>7:00 AM</strong></li>
-            <li>📢 Roll call opens at <strong>3:00 PM the day before</strong></li>
-            <li>⛔ Drop deadline: <strong>9:00 PM the night before</strong></li>
-          </ul>
+      <section>
+        <h2 className="type-title-bold">Schedule &amp; location</h2>
+        <ul>
+          <Item icon={calendarIcon} detail="Sometimes weekends too">Monday – Friday 7:00 AM</Item>
+          <Item icon={locationIcon} detail="776 Lorimer St, Brooklyn, NY 11222">
+            <a href={FIELD_MAP_URL} target="_blank" rel="noreferrer">McCarren Park Track</a>
+          </Item>
+        </ul>
+      </section>
 
-          <h4>What Earns a Strike</h4>
-          <ul>
-            <li>Dropping the morning of the game</li>
-            <li>No-show (didn't drop and didn't show)</li>
-            <li>Late arrival that disrupts play</li>
-            <li>Playing with studs (dangerous play)</li>
-            <li>Dropping after the 9:00 PM deadline</li>
-            <li>Bad +1 (guest caused problems)</li>
-            <li>Getting sick and dropping after 9:00 PM</li>
-          </ul>
+      <section>
+        <h2 className="type-title-bold">Roll call</h2>
+        <ul className="rules-lined">
+          <Item icon={rollCallIcon}>Opens at <strong>3 PM</strong> the day before</Item>
+          <Item icon={clockIcon}>Drop deadline at <strong>9 PM</strong> the night before</Item>
+        </ul>
+      </section>
 
-          <div className="rules-note">
-            <strong>🤧 Waking up sick:</strong> Text an admin ASAP. 1-week ban applies, but <em>no strike</em> is added to your record.
-          </div>
+      <section>
+        <h2 className="type-title-bold">What results in a strike?</h2>
+        <ul className="rules-lined">
+          <Item icon={dropIcon} detail="At 9 PM or later or the morning of the game.">Dropping out late</Item>
+          <Item icon={noShowIcon}>No-show or arriving late disrupting play</Item>
+          <Item icon={studsIcon}>Playing with studs (Dangerous play)</Item>
+          <Item icon={plusOneIcon}>Your +1 commits any of the above</Item>
+        </ul>
+        <p className="rules-note">
+          <strong>Feeling sick?</strong> Contact an admin ASAP. You’ll receive a 1-week ban, but no strike added.
+        </p>
+      </section>
 
-          <h4>Strike Consequences</h4>
-          <table className="strike-table">
-            <thead>
-              <tr><th>Strike</th><th>Ban</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>1st</td><td>1 week</td></tr>
-              <tr><td>2nd</td><td>2 weeks</td></tr>
-              <tr><td>3rd</td><td>4 weeks</td></tr>
-              <tr><td>4th</td><td>8 weeks</td></tr>
-              <tr><td>5th+</td><td>Rest of year</td></tr>
-            </tbody>
-          </table>
+      <section>
+        <h2 className="type-title-bold">Strike consequences</h2>
+        <table className="rules-bans">
+          <thead>
+            <tr><th scope="col">Strike count</th><th scope="col">Ban length</th></tr>
+          </thead>
+          <tbody>
+            {BANS.map((ban, i) => (
+              <tr key={ban}>
+                <th scope="row">{i + 1}<span aria-hidden="true"> - <span>{Array(i + 1).fill('❌').join(' ')}</span></span></th>
+                <td>{ban}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="type-small-regular">Strikes reset every January 1st.</p>
+      </section>
 
-          <div className="rules-note">
-            ♻️ All strikes reset on <strong>January 1st</strong> each year.
-          </div>
-
-          <h4>Emergency Contacts (Admins)</h4>
-          <ul className="contacts">
-            <li>Sam</li>
-            <li>Elle</li>
-            <li>Mikey</li>
-            <li>Colver</li>
-            <li>Keith</li>
-            <li>Eddie</li>
-            <li>Felipe</li>
-            <li>Euan</li>
-            <li>Cris</li>
-          </ul>
-        </div>
-      )}
+      <section>
+        <h2 className="type-title-bold">Emergency contacts (Admins)</h2>
+        <p className="rules-contacts type-body-regular">{ADMINS.join(', ')}</p>
+      </section>
     </div>
+  );
+}
+
+function Item({ icon, detail, children }) {
+  return (
+    <li>
+      <img src={icon} alt="" />
+      <div className="type-body-regular">
+        {children}
+        {detail && <p className="rules-detail type-small-regular">{detail}</p>}
+      </div>
+    </li>
   );
 }

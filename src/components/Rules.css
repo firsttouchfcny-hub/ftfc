@@ -1,0 +1,42 @@
+/* The Rules screen (Figma 2965:5407) */
+.rules { padding: 8px 20px 40px; }
+.rules h1 { padding-right: 24px; margin-bottom: 40px; }
+.rules section + section { margin-top: 24px; }
+.rules h2 { margin-bottom: 8px; }
+.rules a { color: inherit; text-underline-position: from-font; }
+
+.rules ul { list-style: none; }
+.rules li { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
+.rules-lined li + li { border-top: 1px solid var(--color-tan); }
+.rules li img { flex-shrink: 0; }
+.rules li > div { flex: 1; min-width: 0; }
+.rules-detail { margin-top: 4px; color: var(--color-dark-gray-70); }
+
+.rules-note {
+  margin: 8px 0 40px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--color-tan-70);
+  font: 400 14px/18px var(--font-family-base);
+}
+.rules-note strong { font-weight: 600; }
+
+.rules-bans {
+  width: 100%;
+  margin-bottom: 8px;
+  border-spacing: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  table-layout: fixed;
+  background: var(--color-cream);
+}
+.rules-bans th,
+.rules-bans td { padding: 8px 12px; border-bottom: 1px solid var(--color-tan-40); text-align: left; }
+.rules-bans th { font: 600 14px/16px var(--font-family-base); }
+.rules-bans td { font: 400 14px/normal var(--font-family-base); }
+.rules-bans th:first-child { border-right: 1px solid var(--color-tan-40); white-space: nowrap; }
+.rules-bans tbody tr:last-child > * { border-bottom: 0; }
+.rules-bans th span span { font-weight: 400; }
+.rules-bans + p { margin-bottom: 48px; }
+
+.rules-contacts { max-width: 304px; padding: 8px 0; }

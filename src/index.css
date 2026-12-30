@@ -44,18 +44,22 @@ button, input, select, textarea { font-family: inherit; }
   flex-direction: column;
 }
 
-/* ── Header ────────────────────────────────────────────────────────────── */
-.app-header {
-  background: var(--color-dark-gray);
-  color: var(--color-cream);
+/* ── Screens ───────────────────────────────────────────────────────────── */
+.app-main[hidden] { display: none; }
+.gear-screen { padding: 8px 12px 60px; }
+.gear-screen h1 { padding: 0 8px; margin-bottom: 24px; }
+
+/* ── Game date, time and place (Figma 2699:13047) ─────────────────────── */
+.game-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 12px 22px; /* with the page's own spacing: Figma's 48px above, 32px below */
   text-align: center;
-  padding: 28px 16px 22px;
 }
-.header-logo  { font-size: 2.4rem; line-height: 1; margin-bottom: 4px; }
-.header-title { font-size: 2rem; font-weight: 800; letter-spacing: 2px; }
-.header-sub   { font-size: .95rem; opacity: .85; margin-top: 2px; }
-.header-location { font-size: .8rem; opacity: .7; margin-top: 4px; letter-spacing: .5px; }
-.header-motto { font-size: .78rem; opacity: .55; margin-top: 5px; font-style: italic; letter-spacing: .3px; }
+.game-info h2 { margin: 16px 0 12px; }
+.game-info span { font-weight: 300; margin: 0 4px; }
+.game-info a { color: inherit; text-underline-position: from-font; }
 
 /* ── Main ──────────────────────────────────────────────────────────────── */
 .app-main { padding: 12px 12px 60px; display: flex; flex-direction: column; gap: 10px; }
@@ -70,13 +74,9 @@ button, input, select, textarea { font-family: inherit; }
   border-radius: var(--radius);
   padding: 10px 14px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: center;
   box-shadow: var(--shadow);
-  flex-wrap: wrap;
 }
-.date-label { font-size: .85rem; color: var(--text-muted); }
 .roll-status { font-size: .9rem; font-weight: 600; }
 .roll-status.open   { color: var(--green); }
 .roll-status.admins { color: var(--text); }
@@ -490,69 +490,6 @@ button, input, select, textarea { font-family: inherit; }
 }
 .badge-plus,
 .badge-you { background: var(--color-tan-60); } /* the +1, and "You" on your own row */
-
-/* ── Rules ─────────────────────────────────────────────────────────────── */
-.rules-card {
-  background: var(--surface);
-  border-radius: var(--radius);
-  overflow: hidden;
-  box-shadow: var(--shadow);
-}
-.rules-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 13px 16px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: .95rem;
-  font-weight: 600;
-  color: var(--text);
-}
-.rules-toggle:hover { background: var(--color-tan-20); }
-.rules-chevron { font-size: .75rem; color: var(--text-muted); }
-
-.rules-body {
-  padding: 4px 16px 16px;
-  font-size: .88rem;
-  line-height: 1.6;
-  border-top: 1px solid var(--border);
-}
-.rules-body h4 {
-  font-size: .82rem;
-  text-transform: uppercase;
-  letter-spacing: .8px;
-  color: var(--green);
-  margin: 14px 0 6px;
-}
-.rules-body ul { padding-left: 18px; color: var(--text); }
-.rules-body ul li { margin-bottom: 3px; }
-.rules-note {
-  background: var(--blue-light);
-  border-radius: 6px;
-  padding: 8px 12px;
-  margin: 10px 0;
-  font-size: .85rem;
-  color: var(--blue);
-}
-.strike-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: .85rem;
-  margin: 8px 0;
-}
-.strike-table th, .strike-table td {
-  text-align: left;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-}
-.strike-table th { background: var(--color-tan-60); font-weight: 700; }
-.strike-table tr:nth-child(even) { background: var(--color-tan-20); }
-.contacts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.contacts li { font-size: .85rem; color: var(--text); }
-.contacts li::before { content: '👤 '; }
 
 /* ── Admin footer ──────────────────────────────────────────────────────── */
 .admin-footer { padding: 6px 0; }

@@ -13,10 +13,13 @@ import PhoneVerify from './components/PhoneVerify';
 import GearManager from './components/GearManager';
 import PushSetup   from './components/PushSetup';
 import KickoffGif  from './components/KickoffGif';
+import TopNav      from './components/TopNav';
+import GameInfo    from './components/GameInfo';
+import { useScreen } from './utils/screen';
 import { getStoredInvite, clearStoredInvite, redeemInvite } from './utils/invites';
 import { registerServiceWorker } from './utils/push';
 import { accountRef } from './utils/identity';
-import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, dropBlockingCommitments, gearTakeDate, gearLabel, gearIcon } from './utils/gear';
+import { fridayGearPriorityNames, bringersFor, takersFor, myCommitments, dropBlockingCommitments, gearTakeDate, gearLabel, gearIcon, gearBringingAlert, gearTakingAlert } from './utils/gear';
 import { ask, tell } from './utils/dialog';
 import {
   getSessionDate, getDeviceId, normalizeName, newUid, rollCallOpenDayLabel,
@@ -30,6 +33,7 @@ export default function App() {
   const today      = getSessionDate(); // before noon = today's game, after noon = tomorrow's game
   const adminDate  = today;            // admin panel always matches the displayed session
   const deviceId   = getDeviceId();
+  const { screen, open: openScreen, back: closeScreen } = useScreen(); // main page, Rules or Gear
 
   // ── Persisted state (localStorage) ───────────────────────────────────────
   const [playerName,    setPlayerName]    = useState(() => localStorage.getItem('ftfc_player_name') || '');
@@ -71,6 +75,7 @@ export default function App() {
   // screen on a fast "In" tap (that's the "asked me again" bug).
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [gearLedger,    setGearLedger]    = useState([]);
+  const [gearLoaded,    setGearLoaded]    = useState(false); // so an empty ledger isn't read as "no gear"
   const [loading,       setLoading]       = useState(true);
   const [playersLoaded, setPlayersLoaded] = useState(false); // first roster snapshot in
   const [, setClockTick] = useState(0); // re-render so time-based open/close updates live
@@ -171,7 +176,7 @@ export default function App() {
   useEffect(() => {
     const unsub = onSnapshot(
       doc(db, 'gear', 'ledger'),
-      (snap) => setGearLedger(snap.exists() ? (snap.data().commitments || []) : []),
+      (snap) => { setGearLedger(snap.exists() ? (snap.data().commitments || []) : []); setGearLoaded(true); },
       () => setGearLedger([])
     );
     return unsub;
@@ -629,30 +634,44 @@ export default function App() {
 
   // ── Render ────────────────────────────────────────────────────────────────
 
-  const gameDate = new Date(today + 'T12:00:00'); // noon avoids DST edge cases
-  const todayLabel = gameDate.toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
-  });
+  // The gear panel's two warnings (no one bringing gear, no one taking it home)
+  // live on the Gear screen, so its button carries a badge while either is on.
+  const gearAlert = gearLoaded && !!(gearBringingAlert(gearLedger) || gearTakingAlert(gearLedger));
 
   return (
     <div className="app">
-      {/* Header */}
-      <header className="app-header">
-        <div className="header-logo">⚽</div>
-        <h1 className="header-title">FTFC</h1>
-        <p className="header-sub">First Touch Futebol Club</p>
-        <p className="header-location">McCarren Park · Brooklyn · 7:00 AM</p>
-        <p className="header-motto">Don't be late. Help set up.</p>
-      </header>
+      <TopNav screen={screen} onOpen={openScreen} onBack={closeScreen} gearAlert={gearAlert} />
 
-      <main className="app-main">
+      {screen === 'rules' && <main className="screen-content"><Rules /></main>}
+
+      {screen === 'gear' && (
+        <main className="screen-content gear-screen">
+          <h1 className="type-heading-h2">Gear</h1>
+          {loading ? <div className="loading">Loading…</div> : (
+            <GearManager
+              playerName={displayName}
+              deviceId={deviceId}
+              uid={uid}
+              amAdmin={amAdmin}
+              suspended={suspended}
+              adminName={displayName}
+              namesByUid={namesByUid}
+            />
+          )}
+        </main>
+      )}
+
+      {/* The main page stays in place behind the other screens, so an open admin
+          form or a dismissed kickoff GIF is as you left it. */}
+      <main className="app-main" hidden={screen !== 'home'}>
         {loading ? (
           <div className="loading">Loading…</div>
         ) : (
           <>
+            <GameInfo gameKey={today} />
+
             {/* Status bar */}
             <div className="status-bar">
-              <span className="date-label">{todayLabel}</span>
               <span className={`roll-status ${rollOpen ? 'open' : phase === 'admins-only' ? 'admins' : 'closed'}`}>
                 {rollOpen
                   ? '🟢 Roll call open'
@@ -702,17 +721,6 @@ export default function App() {
                 Contact an admin to appeal.
               </div>
             )}
-
-            {/* Gear management */}
-            <GearManager
-              playerName={displayName}
-              deviceId={deviceId}
-              uid={uid}
-              amAdmin={amAdmin}
-              suspended={suspended}
-              adminName={displayName}
-              namesByUid={namesByUid}
-            />
 
             {/* 2:59:45 PM ET soccer GIF countdown (the old WhatsApp ritual) */}
             <KickoffGif />
@@ -810,9 +818,6 @@ export default function App() {
 
             {/* Drops today (#7) — game drops (matter) vs bench drops (harmless) */}
             <DropsLog title="Drops today" titleOne="Drop today" drops={session?.drops} />
-
-            {/* Rules */}
-            <Rules />
 
             {/* Admin section — admins are recognized by their verified ACCOUNT
                 (granted in Manage Admins). No password login. */}

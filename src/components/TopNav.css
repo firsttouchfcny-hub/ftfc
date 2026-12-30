@@ -1,0 +1,46 @@
+.top-nav { position: sticky; top: 0; z-index: 20; } /* under dialogs and pop-ups (100+) */
+
+/* Blur plus a Light Olive tint, a little taller than the bar so it ends softly. */
+.top-nav-blur {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 112px;
+  pointer-events: none;
+}
+.top-nav-blur > div { position: absolute; inset: 0; }
+.top-nav-blur::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--color-light-olive) 0%, transparent),
+    color-mix(in srgb, var(--color-light-olive) 40%, transparent));
+}
+
+.top-nav-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 20px;
+}
+.top-nav-logo { height: 44px; }
+.top-nav-logo img { display: block; }
+.top-nav-buttons { display: flex; gap: 8px; }
+
+.nav-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-cream);
+  cursor: pointer;
+}
+.nav-btn-alert { position: absolute; left: 32px; top: -8px; }
+.nav-btn:focus-visible { outline: 2px solid #645AC8; outline-offset: -2px; }
+@media (hover: hover) { .nav-btn:hover { background: #F0EDE2; } }
+.nav-btn:active { background: var(--color-tan); }
