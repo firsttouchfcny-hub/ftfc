@@ -9,7 +9,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "emulators": "JAVA_HOME=/opt/homebrew/opt/openjdk PATH=/opt/homebrew/opt/openjdk/bin:$PATH firebase emulators:start --only firestore,auth --project demo-ftfc",
+    "emulator:seed": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/seed-emulator.mjs",
+    "dev:emulator": "VITE_USE_EMULATOR=true VITE_FIREBASE_API_KEY=demo-key VITE_FIREBASE_AUTH_DOMAIN=demo-ftfc.firebaseapp.com VITE_FIREBASE_PROJECT_ID=demo-ftfc VITE_FIREBASE_APP_ID=1:1:web:1 vite --port 5188 --strictPort",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
@@ -19,12 +23,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@playwright/test": "^1.66.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
+    "firebase-admin": "^14.7.0",
+    "firebase-tools": "^16.0.1",
     "globals": "^17.4.0",
     "vite": "^8.0.1",
     "vitest": "^4.1.10"

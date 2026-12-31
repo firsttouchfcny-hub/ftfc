@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { getAuth, initializeAuth, browserLocalPersistence, connectAuthEmulator } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim(),
@@ -20,4 +20,21 @@ console.log('[FTFC] Firebase config loaded:', {
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-export const auth = getAuth(app);
+
+// Dev-only: point the app at the local Firebase emulators (see firebase.json and
+// scripts/seed-emulator.mjs). Requires BOTH a dev server (import.meta.env.DEV is
+// statically false in `vite build`, so the emulator code is stripped from
+// production bundles) AND VITE_USE_EMULATOR=true. Never set that flag in Vercel.
+const USE_EMULATOR = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === 'true';
+
+// In emulator mode, skip getAuth's redirect-sign-in iframe (it loads from the fake
+// project's authDomain / apis.google.com and stalls Firestore's auth-token wait).
+export const auth = USE_EMULATOR
+  ? initializeAuth(app, { persistence: browserLocalPersistence })
+  : getAuth(app);
+
+if (USE_EMULATOR) {
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  console.warn('[FTFC] Using LOCAL Firebase emulators (Firestore 8080, Auth 9099)');
+}
