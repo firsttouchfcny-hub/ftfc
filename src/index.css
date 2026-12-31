@@ -83,29 +83,6 @@ button, input, select, textarea { font-family: inherit; }
 .roll-status.closed { color: var(--red); }
 .admin-hint { font-size: .78rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4; }
 
-/* ── Drops today log ───────────────────────────────────────────────────── */
-.drops-log {
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 10px 14px;
-  box-shadow: var(--shadow);
-}
-.drops-log-title {
-  font-size: .85rem; font-weight: 600; color: var(--text-muted);
-  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
-}
-.drops-log-row {
-  display: flex; justify-content: space-between;
-  font-size: .85rem; padding: 4px 0; border-top: 1px solid var(--border);
-}
-.drops-group { margin-top: 6px; }
-.drops-group-title { font-size: .74rem; font-weight: 700; margin-bottom: 2px; }
-.drops-game .drops-group-title { color: var(--red); }
-.drops-bench { opacity: .7; }
-.drops-bench .drops-group-title { color: var(--text-muted); }
-.drops-log-name { color: var(--text); }
-.drops-log-time { color: var(--text-muted); }
-
 /* ── Gear management ───────────────────────────────────────────────────── */
 .gear-panel {
   background: var(--surface);
@@ -346,19 +323,19 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   flex-direction: column;
   gap: 16px;
-  /* Rows' top and bottom padding: 4px while rows have no avatar (Cristian,
-     2026-12-21), back to Figma's 8px (48px rows) once the round avatars arrive.
-     The divider below Match 1 uses it too, to stay evenly spaced. */
-  --row-pad-y: 4px;
 }
 
 /* Cream card (Figma "Table" 2965:3769): no border, 24px corners. Match 1 and
    Match 2 share one, the Bench gets its own. Its 8px side padding adds to each
    row's own 8px. */
 .roster-card {
+  /* Rows' top and bottom padding: 4px while rows have no avatar (Cristian,
+     2026-12-21), back to Figma's 8px (48px rows) once the round avatars arrive.
+     The divider below Match 1 uses it too, to stay evenly spaced. */
+  --row-pad-y: 4px;
   background: var(--color-cream);
   border-radius: 24px;
-  padding: 16px 8px 20px;
+  padding: 16px 8px 12px; /* 12px as in the drops frame 3055:9097, for every card (Cristian, 2026-12-25) */
   display: flex;
   flex-direction: column;
 }
@@ -446,7 +423,7 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 8px; /* Figma's gap after the position number */
-  padding: var(--row-pad-y) 8px; /* set on .player-list */
+  padding: var(--row-pad-y) 8px; /* set on .roster-card */
   min-height: 40px; /* 32px of content, as drawn */
   position: relative; /* for the line above it */
 }
@@ -478,6 +455,20 @@ button, input, select, textarea { font-family: inherit; }
   flex: 0 1 auto;
   margin-left: 2px; /* 10px from the name, as drawn */
 }
+
+/* Drops log (Figma 3055:9097): the roster's card and rows, with the time at the
+   right.
+   It sits 16px below the roster, like the roster's own cards: the page already
+   leaves 10px between areas, this morning's roster (admins) leaves none. */
+.drops-log { margin-top: 6px; }
+.prev-roster .drops-log { margin-top: 16px; }
+.drops-log .match-header { min-height: 0; } /* no Copy button to make room for */
+.drops-groups { display: flex; flex-direction: column; gap: 16px; }
+.drops-group { display: flex; flex-direction: column; gap: 4px; }
+.drops-group-title { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px 0; color: var(--text); }
+/* Figma draws this at 50%, too faint at 12px; 70% like the other small notes. */
+.drops-group-note { color: var(--text-muted); }
+.drops-time { flex-shrink: 0; color: var(--text); white-space: nowrap; }
 
 /* Loading placeholder: pulses, or holds still for people who asked for less motion. */
 .skeleton { display: block; background: var(--color-tan); border-radius: 6px; animation: skeleton-pulse 1.6s ease-in-out infinite; }

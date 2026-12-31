@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore';
 import NameEntry   from './components/NameEntry';
 import PlayerList  from './components/PlayerList';
+import DropsLog    from './components/DropsLog';
 import AdminPanel  from './components/AdminPanel';
 import Rules       from './components/Rules';
 import PhoneVerify from './components/PhoneVerify';
@@ -20,7 +21,7 @@ import { ask, tell } from './utils/dialog';
 import {
   getSessionDate, getDeviceId, normalizeName, newUid, rollCallOpenDayLabel,
   isSamePerson, rosterDocId, getEasternNow, isGameDay, formatDateShort,
-  isSuspended, formatDate, formatTimeET,
+  isSuspended, formatDate,
   getRollCallPhase, isRollCallOpen, canAdminSignUp,
   buildFlatList, MATCH1_MAX, MATCH2_MAX, MATCH2_MIN_CONFIRM, getMatch2State,
 } from './utils/helpers';
@@ -808,40 +809,7 @@ export default function App() {
             />
 
             {/* Drops today (#7) — game drops (matter) vs bench drops (harmless) */}
-            {session?.drops?.length > 0 && (() => {
-              const sorted = [...session.drops].sort((a, b) => b.at - a.at);
-              const gameDrops = sorted.filter((d) => !d.fromBench);
-              const benchDrops = sorted.filter((d) => d.fromBench);
-              return (
-                <div className="drops-log">
-                  <div className="drops-log-title">
-                    📤 Drops today <span className="count-badge">{session.drops.length}</span>
-                  </div>
-                  {gameDrops.length > 0 && (
-                    <div className="drops-group drops-game">
-                      <div className="drops-group-title">⚠️ From the game ({gameDrops.length}) — opened a spot</div>
-                      {gameDrops.map((d, i) => (
-                        <div key={`g-${d.deviceId}-${d.at}-${i}`} className="drops-log-row">
-                          <span className="drops-log-name">{d.name}</span>
-                          <span className="drops-log-time">{formatTimeET(d.at)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {benchDrops.length > 0 && (
-                    <div className="drops-group drops-bench">
-                      <div className="drops-group-title">🪑 From the bench ({benchDrops.length}) — no game impact</div>
-                      {benchDrops.map((d, i) => (
-                        <div key={`b-${d.deviceId}-${d.at}-${i}`} className="drops-log-row">
-                          <span className="drops-log-name">{d.name}</span>
-                          <span className="drops-log-time">{formatTimeET(d.at)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
+            <DropsLog title="Drops today" titleOne="Drop today" drops={session?.drops} />
 
             {/* Rules */}
             <Rules />
@@ -900,40 +868,7 @@ export default function App() {
                     )}
 
                     {/* Who dropped this morning — from the game vs the bench. */}
-                    {prevDrops.length > 0 && (() => {
-                      const sorted = [...prevDrops].sort((a, b) => b.at - a.at);
-                      const gameDrops = sorted.filter((d) => !d.fromBench);
-                      const benchDrops = sorted.filter((d) => d.fromBench);
-                      return (
-                        <div className="drops-log">
-                          <div className="drops-log-title">
-                            📤 Dropped this morning <span className="count-badge">{prevDrops.length}</span>
-                          </div>
-                          {gameDrops.length > 0 && (
-                            <div className="drops-group drops-game">
-                              <div className="drops-group-title">⚠️ From the game ({gameDrops.length}) — opened a spot</div>
-                              {gameDrops.map((d, i) => (
-                                <div key={`pg-${d.deviceId}-${d.at}-${i}`} className="drops-log-row">
-                                  <span className="drops-log-name">{d.name}</span>
-                                  <span className="drops-log-time">{formatTimeET(d.at)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {benchDrops.length > 0 && (
-                            <div className="drops-group drops-bench">
-                              <div className="drops-group-title">🪑 From the bench ({benchDrops.length})</div>
-                              {benchDrops.map((d, i) => (
-                                <div key={`pb-${d.deviceId}-${d.at}-${i}`} className="drops-log-row">
-                                  <span className="drops-log-name">{d.name}</span>
-                                  <span className="drops-log-time">{formatTimeET(d.at)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
+                    <DropsLog title="Dropped this morning" drops={prevDrops} />
                   </>
                 )}
               </div>
