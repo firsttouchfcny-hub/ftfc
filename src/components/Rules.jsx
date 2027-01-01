@@ -45,7 +45,7 @@ export default function Rules() {
               <tr><td>2nd</td><td>2 weeks</td></tr>
               <tr><td>3rd</td><td>4 weeks</td></tr>
               <tr><td>4th</td><td>8 weeks</td></tr>
-              <tr><td>5th+</td><td>Rest of year</td></tr>
+              <tr><td>5th+</td><td>Rest of year or 8 weeks, whichever is longer</td></tr>
             </tbody>
           </table>
 

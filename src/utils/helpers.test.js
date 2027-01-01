@@ -293,6 +293,14 @@ describe('backdated strikes', () => {
     expect(renumberStrikes([], now).suspendedUntil).toBeNull();
   });
 
+  it('a 5th strike is the rest of the year, but at least 8 weeks', () => {
+    const yearEnd = new Date(2026, 11, 31, 23, 59, 59).getTime();
+    expect(calculateSuspensionEnd(5, t('2026-10-01T17:00:00Z'))).toBe(yearEnd);
+    const dec = t('2026-12-10T17:00:00Z');
+    expect(calculateSuspensionEnd(5, dec)).toBe(dec + 56 * DAY);
+    expect(calculateSuspensionEnd(6, dec)).toBe(dec + 56 * DAY);
+  });
+
   // The new-year cases: strikes reset Jan 1, but a running ban does not.
   const dec = { id: 'dec', year: 2026, offenseAt: t('2026-12-20T17:00:00Z'), suspendedUntil: t('2027-01-20T17:00:00Z') };
   const jan = { id: 'jan', year: 2027, offenseAt: t('2027-01-05T17:00:00Z') };

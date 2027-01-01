@@ -260,7 +260,12 @@ export function calculateSuspensionEnd(strikeCount, fromMs = Date.now()) {
     case 3: return addDays(from, 28).getTime();
     case 4: return addDays(from, 56).getTime();
     default:
-      return new Date(from.getFullYear(), 11, 31, 23, 59, 59).getTime();
+      // 5th+: rest of the year, but never less than the 4th strike's 8 weeks
+      // (otherwise a 5th strike in December would be the lighter punishment).
+      return Math.max(
+        new Date(from.getFullYear(), 11, 31, 23, 59, 59).getTime(),
+        addDays(from, 56).getTime(),
+      );
   }
 }
 
