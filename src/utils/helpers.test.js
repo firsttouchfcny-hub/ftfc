@@ -292,4 +292,26 @@ describe('backdated strikes', () => {
     expect(r.suspendedUntil).toBeNull();
     expect(renumberStrikes([], now).suspendedUntil).toBeNull();
   });
+
+  // The new-year cases: strikes reset Jan 1, but a running ban does not.
+  const dec = { id: 'dec', year: 2026, offenseAt: t('2026-12-20T17:00:00Z'), suspendedUntil: t('2027-01-20T17:00:00Z') };
+  const jan = { id: 'jan', year: 2027, offenseAt: t('2027-01-05T17:00:00Z') };
+  const jan6 = t('2027-01-06T17:00:00Z');
+
+  it('a first strike in January does not shorten a longer ban from December', () => {
+    const r = renumberStrikes([jan], jan6, [dec]);
+    expect(r.updates).toEqual([{ id: 'jan', strikeNumber: 1, suspendedUntil: t('2027-01-12T17:00:00Z') }]);
+    expect(r.suspendedUntil).toBe(dec.suspendedUntil);
+  });
+
+  it('undoing the January strike leaves the December ban running', () => {
+    expect(renumberStrikes([], jan6, [dec]).suspendedUntil).toBe(dec.suspendedUntil);
+  });
+
+  it('the later ban wins when it is the new one, and finished old bans are ignored', () => {
+    const old = { ...dec, suspendedUntil: t('2027-01-03T17:00:00Z') };
+    expect(renumberStrikes([jan], jan6, [old]).suspendedUntil).toBe(t('2027-01-12T17:00:00Z'));
+    expect(renumberStrikes([], jan6, [old]).suspendedUntil).toBeNull();
+    expect(renumberStrikes([], jan6, [{ id: 'x', year: 2025 }]).suspendedUntil).toBeNull();
+  });
 });

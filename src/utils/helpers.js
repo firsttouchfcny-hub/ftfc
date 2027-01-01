@@ -278,7 +278,10 @@ export function offenseDateToMs(dateKey, nowMs = Date.now()) {
 // Re-number a person's active strikes in offense-date order (ties: order
 // entered) and give each its ban from its own offense date. Returns the
 // per-strike values plus what the account's suspension should be now.
-export function renumberStrikes(strikes, nowMs = Date.now()) {
+// `otherYears` = the person's active strikes from other calendar years: they
+// never affect the numbering (strikes reset Jan 1), but a ban still running
+// from one of them must not be cut short, so the latest end date wins.
+export function renumberStrikes(strikes, nowMs = Date.now(), otherYears = []) {
   const ordered = [...strikes].sort((a, b) =>
     (strikeOffenseAt(a) - strikeOffenseAt(b)) || ((a.issuedAt || 0) - (b.issuedAt || 0)));
   const updates = ordered.map((s, i) => ({
@@ -286,7 +289,11 @@ export function renumberStrikes(strikes, nowMs = Date.now()) {
     strikeNumber: i + 1,
     suspendedUntil: calculateSuspensionEnd(i + 1, strikeOffenseAt(s)),
   }));
-  const latestEnd = Math.max(0, ...updates.map((u) => u.suspendedUntil));
+  const latestEnd = Math.max(
+    0,
+    ...updates.map((u) => u.suspendedUntil),
+    ...otherYears.map((s) => s.suspendedUntil || 0),
+  );
   return {
     updates,
     suspendedUntil: latestEnd > nowMs ? latestEnd : null,

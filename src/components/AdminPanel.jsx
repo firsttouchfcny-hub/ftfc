@@ -59,7 +59,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
 
   const loadStrikeLog = async () => {
     const year = getCurrentYear();
-    const q = query(collection(db, 'strikes'), where('year', '==', year));
+    const q = query(collection(db, 'strikes'), where('year', 'in', [year, year - 1]));
     const snap = await getDocs(q);
     const now = Date.now();
     const list = snap.docs
@@ -280,11 +280,11 @@ export default function AdminPanel({ session, players, today, adminName }) {
 
   // ── Strikes ───────────────────────────────────────────────────────────────
 
-  // Every active strike this year for a person — counted across BOTH the new uid
+  // Every active strike (any year) for a person — counted across BOTH the new uid
   // key and the legacy normalized-name key, so switching the key never loses
   // history and a person's escalation count can't be split by a name variant.
   // Returns the raw strike docs (id + data), deduped.
-  const activeStrikesFor = async (acct, year, excludeId = null) => {
+  const activeStrikesFor = async (acct, excludeId = null) => {
     const seen = new Map();
     for (const key of [acct.uid, normalizeName(acct.name || '')]) {
       if (!key) continue;
@@ -292,7 +292,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
       snap.docs.forEach((d) => seen.set(d.id, d.data()));
     }
     return [...seen.entries()]
-      .filter(([id, s]) => id !== excludeId && s.year === year && !s.undone)
+      .filter(([id, s]) => id !== excludeId && !s.undone)
       .map(([id, s]) => ({ id, ...s }));
   };
 
@@ -302,7 +302,9 @@ export default function AdminPanel({ session, players, today, adminName }) {
   // `add` is a new strike to record in the SAME atomic batch, so a dropped
   // connection can never leave a strike saved but unnumbered.
   const syncStrikes = async (acct, year, { excludeId = null, add = null } = {}) => {
-    const strikes = await activeStrikesFor(acct, year, excludeId);
+    const all = await activeStrikesFor(acct, excludeId);
+    const strikes = all.filter((s) => s.year === year);
+    const otherYears = all.filter((s) => s.year !== year);
     const batch = writeBatch(db);
     if (excludeId) batch.update(doc(db, 'strikes', excludeId), { undone: true });
     let newRef = null;
@@ -310,7 +312,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
       newRef = doc(collection(db, 'strikes'));
       strikes.push({ id: newRef.id, ...add });
     }
-    const { updates, suspendedUntil } = renumberStrikes(strikes);
+    const { updates, suspendedUntil } = renumberStrikes(strikes, undefined, otherYears);
     const byId = new Map(strikes.map((x) => [x.id, x]));
     for (const u of updates) {
       const cur = byId.get(u.id);
@@ -550,7 +552,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
             type="date"
             className="admin-input"
             value={strikeDate || getEasternNow().dateKey}
-            min={`${getCurrentYear()}-01-01`}
+            min={`${getCurrentYear() - 1}-01-01`}
             max={getEasternNow().dateKey}
             onChange={(e) => setStrikeDate(e.target.value === getEasternNow().dateKey ? '' : e.target.value)}
           />
@@ -559,6 +561,8 @@ export default function AdminPanel({ session, players, today, adminName }) {
           <p className="admin-hint">
             Backdated: the ban runs from this date, and strikes are numbered in date order.
             If it's already served, it's recorded but no ban applies.
+            {!strikeDate.startsWith(String(getCurrentYear())) &&
+              ` It counts toward ${strikeDate.slice(0, 4)}, not this year.`}
           </p>
         )}
         <button className="btn btn-primary" onClick={handleIssueStrikes}>
@@ -578,7 +582,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
         {showStrikeLog && (
           <div className="strike-log">
             {strikeLog.length === 0 ? (
-              <p className="log-empty">No strikes issued this year.</p>
+              <p className="log-empty">No strikes this year or last year.</p>
             ) : (
               strikeLog.map((s) => (
                 <div key={s.id} className={`strike-entry${s.undone ? ' undone' : ''}`}>
@@ -589,6 +593,7 @@ export default function AdminPanel({ session, players, today, adminName }) {
                       {formatDateShort(strikeOffenseAt(s))}
                       {s.offenseAt && formatDateShort(s.offenseAt) !== formatDateShort(s.issuedAt) &&
                         ` · logged ${formatDateShort(s.issuedAt)}`}
+                      {s.issuedBy && ` · by ${s.issuedBy}`}
                     </span>
                     {!s.undone && s.suspendedUntil && (
                       <span className="strike-ban">
